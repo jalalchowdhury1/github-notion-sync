@@ -2591,11 +2591,12 @@ FLEET = [
     # the Market Valuation tile's trailing P/E: red when it lags the newest close past 6 h, or CAPE / nothing
     # stands in (served:fred grades only the FRED series and stays green then).
     # 2026-11-15: + centred — the Centred tile (/api/centred, the lane's nightly public feed, 30 h).
+    # 2026-11-28: + own — the Today card (/api/own, own-watch's 06:25 feed of alarms + race, 30 h).
     {"name": "financial-dashboard (rubber band + history served fresh)", "repo": "financial-telegram-bot",
      "probe": "freshness", "url": "https://financial-telegram-bot-beryl.vercel.app/api/freshness",
      "expect_items": ["rubber-band", "split", "history-sheet", "served:spy", "served:spy-daily-move",
                       "served:market-extra", "served:fred", "served:sheets", "served:fear-greed", "fwd-pe",
-                      "served:vol", "served:breadth", "served:polymarket", "pe", "centred"]},
+                      "served:vol", "served:breadth", "served:polymarket", "pe", "centred", "own"]},
     # Daily Reader (2026-10-02): every tab graded through get_data(), the page's own
     # path. The reddit-browser web_fresh row reads the Mac's `checked` stamp, which
     # stays fresh even when list_problem() rejects the new list and the old one shows.
