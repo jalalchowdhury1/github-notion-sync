@@ -2920,6 +2920,14 @@ FLEET = [
      "outcomes": {"src": "~/.local/bin/money-burn", "verb_re": r"MONEY ([A-Z]+)",
                   "ok": {"OK": "2026-10-16 06:20:11 MONEY OK posted=digest openrouter=6.53 github=352 claude=ok aws=0.00 secs=6"},
                   "not_ok": ["DRY", "FAIL"]}},
+    # own-watch (28 Nov 2026): the 06:25 read-only Composer watch of what he owns (3 Opposite 3 tripwires,
+    # Main's dip-buy tripwire, a 4-runner race). It feeds the Today card on Finance /v2 (own.json in the
+    # Split gist -> /api/own; the dashboard freshness row's `own` item grades what the screen serves).
+    # A failed run ends `failed: ...`; --dry never writes this log.
+    {"name": "own-watch (06:25 alarms on what he owns + race)", "repo": None,
+     "feeds_screen": True, "screen_repo": "financial-telegram-bot",
+     "probe": "log_tail", "path": "~/Library/Logs/own-watch.log",
+     "last_line": r"^ok \d{4}-\d\d-\d\d · \d+ alarms tripped · race day \d+$", "max_age_h": 26},
     # Watch (22 Oct 2026): the 2-min Mac monitor in ~/concierge/watch. Every tick whose live
     # step (reaper, cards, sessions) finished touches step.ok, so one older than 30 min means
     # Watch stopped or its live step crashes (25 Oct: state.json was saved even by a crashing tick).
