@@ -2925,25 +2925,33 @@ FLEET = [
     # Main's dip-buy tripwire, a 4-runner race). It feeds the Today card on Finance /v2 (own.json in the
     # Split gist -> /api/own; the dashboard freshness row's `own` item grades what the screen serves).
     # A failed run ends `failed: ...`; --dry never writes this log. Other red last lines: `race not read ...`,
-    # `unread 3+ days: ...`, `Main rules changed ...` (day 1: the dip alarm cannot heal by itself).
+    # `unread 3+ days: ...`, `Main rules changed ...` (day 1: the dip alarm cannot heal by itself), `backup numbers 3+ days: ...`
+    # (Composer unread 3 mornings; days 1-2 on the own engine's numbers end `ok`), `not written 3+ days: gist|site|copies`.
+    # A Composer outage makes the run wait 20 + 20 min: it can end near 07:10, after the 06:30 grade (stdout reaches the log
+    # when the run ends, so the 06:30 grade still reads yesterday's line inside 26 h; a red last line buzzes at the next grade).
     {"name": "own-watch (06:25 alarms on what he owns + race)", "repo": None,
      "feeds_screen": True, "screen_repo": "financial-telegram-bot",
      "probe": "log_tail", "path": "~/Library/Logs/own-watch.log",
      "last_line": r"^ok \d{4}-\d\d-\d\d · \d+ alarms tripped · race day \d+$", "max_age_h": 26,
      # for the Watch fix session (roster_rows hands it every text field of a row): where the code is, and the one trap
      "fix_note": "script ~/.local/bin/own-watch.py (tests test_own_watch.py beside it; contract "
-                 "~/concierge/notes/own-watch-2026-11-28/CONTRACT.md). 'Main rules changed' = he edited live Main: set "
+                 "~/concierge/notes/own-watch-2026-11-28/CONTRACT.md). The lines above the last say why ('site not written: "
+                 "push failed (401)', 'race not read: a runner tree changed'). 'Main rules changed' = he edited live Main: set "
                  "GUARDS to live Main's ten top guards and TELL him. Never change an alarm's rule, window or level. "
-                 "'backup numbers 3+ days' = Composer unread 3 mornings, the feed is our own engine's (check the Composer key "
-                 "and api status). 'feed home down 3+ days: gist|site' = one of the feed's two homes refuses writes (gist: gh "
-                 "login; site: ~/.config/own-watch/push.key v the dashboard's OWN_PUSH_KEY)."},
+                 "'backup numbers 3+ days' = Composer unread 3 mornings, the feed is our own engine's: check the Composer key "
+                 "and api status; a plain Composer outage needs no code fix. 'not written 3+ days: gist|site|copies' = a place "
+                 "the feed is written refuses (gist: gh login; site: ~/.config/own-watch/push.key v the dashboard's OWN_PUSH_KEY, "
+                 "compare by sha256 and never print either, and a changed Vercel env only counts after a redeploy; copies: "
+                 "~/.config/own-watch/archive or trees not writable). 'a runner tree changed' = restore with git -C ~/concierge "
+                 "checkout notes/own-watch-2026-11-28/trees; never edit FROZEN or a tree to make it pass. --dry writes to neither "
+                 "home, so it cannot prove a home fix; a real run (03:35-21:00 only) can ring him on a new trip."},
     # own-watch-drill (29 Nov 2026, his "do all 5"): Sunday 07:10, breaks own-watch one way at a time on a scratch copy
     # (Composer down -> backup engine, damaged state, changed runner tree, one home down, both down) and asks the site once
-    # that it refuses a keyless feed. Sends nothing, never calls Composer. A failed drill ends `failed: <names>`.
+    # that it refuses a feed with a wrong key (the real key is proven by the daily job's own push). Sends nothing, never calls Composer. A failed drill ends `failed: <names>`.
     {"name": "own-watch-drill (Sunday fire drill of the own-watch backups)", "repo": None,
      "probe": "log_tail", "path": "~/Library/Logs/own-watch-drill.log",
      "last_line": r"^ok \d{4}-\d\d-\d\d · 6 of 6 drills passed$", "max_age_h": 170,
-     "fix_note": "script ~/.local/bin/own-watch-drill.py: the lines above the last name the drill that failed. It runs "
+     "fix_note": "script ~/.local/bin/own-watch-drill.py: the lines above the last name the drill that failed and what the job said. It runs "
                  "own-watch.py's main() on a temp state folder with Composer switched off; never touch the real "
                  "~/.config/own-watch or call Composer to fix it. 'composer_down' failing = the backup engine "
                  "(~/PycharmProjects/composer-auto-research nightshift run_bt + its price pack) no longer runs the saved trees."},

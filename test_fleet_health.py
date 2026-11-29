@@ -229,6 +229,28 @@ class TestRosterGuards(unittest.TestCase):
         # 2026-10-25: a game whose ✨ events keep bouncing must turn the row red.
         self.assertIn("feed", self._row("aoife-cards (Card Path")["expect_items"])
 
+    def test_own_watch_rows_are_red_on_every_line_but_ok(self):
+        # 2026-11-29 red team: neither row had a test that it can go red (§1.4 step 6), and the fix note named a line the job no longer prints
+        row, drill = self._row("own-watch (06:25"), self._row("own-watch-drill")
+        self.assertRegex("ok 2026-11-27 · 0 alarms tripped · race day 0", row["last_line"])
+        for bad in ("failed: RuntimeError", "failed: HTTPError 401", "race not read · 2026-11-27 · 0 alarms tripped", "unread 3+ days: dip",
+                    "not written 3+ days: site", "not written 3+ days: gist, copies", "Composer not read: ConnectionError",
+                    "backup numbers 3+ days: Composer not read · 2026-11-27 · 0 alarms tripped", "backup numbers: Composer not read (day 1)",
+                    "Main rules changed · Dip engine unread · set GUARDS in own-watch.py to live Main and tell him", "site not written: push failed (401)"):
+            self.assertNotRegex(bad, row["last_line"], bad)
+        self.assertRegex("ok 2026-11-29 · 6 of 6 drills passed", drill["last_line"])
+        for bad in ("failed: composer_down", "failed: composer_down, site", "ok 2026-11-29 · 5 of 6 drills passed", "composer_down FAILED"):
+            self.assertNotRegex(bad, drill["last_line"], bad)
+        with tempfile.NamedTemporaryFile("w", suffix=".log", delete=False) as f:
+            f.write("composer_down FAILED\nfailed: composer_down\n")
+        try:
+            self.assertFalse(fh.probe_log_tail(f.name, drill["last_line"], drill["max_age_h"])[0])
+        finally:
+            os.unlink(f.name)
+        for said in ("not written 3+ days: gist|site|copies", "never edit FROZEN", "--dry", "redeploy"):
+            self.assertIn(said, row["fix_note"])
+        self.assertNotIn("feed home down", row["fix_note"])
+
     def test_aoife_typing_log_tail_has_a_retry_grace_window(self):
         # 2026-09-19: probed 4 min before the cycle's `wrote coach` line and paged.
         r = self._row("aoife-typing")
