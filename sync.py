@@ -466,6 +466,36 @@ def notion_query_all(token: str, database_id: str) -> dict[str, dict[str, Any]]:
     return by_url
 
 
+def notion_page_text(token: str, block_id: str) -> str:
+    """Every block under a page, nested ones too, as one string of raw JSON (text and links)."""
+    out: list[str] = []
+    cursor: str | None = None
+    while True:
+        url = f"{NOTION_API}/blocks/{block_id}/children?page_size=100"
+        if cursor:
+            url += f"&start_cursor={cursor}"
+        status, data = http("GET", url, notion_headers(token))
+        if status != 200:
+            raise RuntimeError(f"Notion page read failed: {status} {data}")
+        for block in data.get("results", []):
+            out.append(json.dumps(block))
+            if block.get("has_children"):
+                out.append(notion_page_text(token, block["id"]))
+        if not data.get("has_more"):
+            break
+        cursor = data.get("next_cursor")
+    return "".join(out)
+
+
+def hub_missing(repos: list[Repo], hub_text: str) -> list[str]:
+    """Live aoife-* apps (not bots) that the Aoife Learning Hub page never names."""
+    return [
+        r.name for r in repos
+        if r.name.startswith("aoife-") and not r.name.endswith("-bot")
+        and not r.is_archived and r.name not in hub_text
+    ]
+
+
 def text_chunks(s: str) -> list[dict[str, Any]]:
     if not s:
         return []
@@ -576,7 +606,6 @@ def main() -> int:
 
     seen_urls: set[str] = set()
     created = updated = 0
-    new_aoife: list[str] = []
 
     for repo in repos:
         seen_urls.add(repo.url)
@@ -588,8 +617,6 @@ def main() -> int:
         action = upsert_page(notion_token, database_id, existing, repo, props)
         if action == "created":
             created += 1
-            if repo.name.startswith("aoife-") and not repo.is_archived:
-                new_aoife.append(repo.name)
         else:
             updated += 1
         print(f"    [{action}] {repo.name} | {','.join(stack)} | {status}", flush=True)
@@ -609,7 +636,10 @@ def main() -> int:
         deleted += 1
         print(f"    [deleted] {url}", flush=True)
 
-    # A new aoife-* repo is not on the hand-kept Aoife Learning Hub page yet: say so once.
+    # The Aoife Learning Hub page is hand-kept: say which live aoife-* apps it does not list.
+    hub_id = os.environ.get("NOTION_HUB_PAGE_ID")
+    new_aoife = hub_missing(repos, notion_page_text(notion_token, hub_id)) if hub_id else []
+    print(f"Aoife hub missing: {new_aoife}", flush=True)
     tg_token, tg_chat = os.environ.get("TELEGRAM_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
     if new_aoife and tg_token and tg_chat:
         http(

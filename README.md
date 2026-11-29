@@ -18,7 +18,7 @@ This repo is public: no tokens, webhook secrets or `?s=` URLs in code or logs.
 
 ## How it runs
 
-- **When:** Every day at 9am ET (cron: `0 13 * * *` UTC); a new `aoife-*` repo also pings Telegram to add it to the Aoife Learning Hub page.
+- **When:** Every day at 9am ET (cron: `0 13 * * *` UTC); it also reads the Aoife Learning Hub page (`NOTION_HUB_PAGE_ID`) and pings Telegram with any live `aoife-*` app (bots excluded) the page does not name.
 - **Where:** GitHub Actions workflow `.github/workflows/sync.yml`.
 - **Manual run:** Actions tab → "Sync GitHub repos to Notion" → "Run workflow".
 

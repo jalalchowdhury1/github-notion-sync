@@ -60,5 +60,34 @@ class ComputeStatus(unittest.TestCase):
             sync.compute_status(repo(pushed_days_ago=3), "not-a-date"), "Active")
 
 
+class HubCheck(unittest.TestCase):
+    def test_flags_only_live_aoife_apps_the_hub_never_names(self):
+        def r(name, archived=False):
+            x = repo(archived=archived)
+            x.name = name
+            return x
+        repos = [r("aoife-math"), r("aoife-new"), r("aoife-old", True), r("aoife-school-bot"), r("nuts")]
+        self.assertEqual(sync.hub_missing(repos, '{"code": "aoife-math"}'), ["aoife-new"])
+
+    def test_page_text_reads_nested_blocks_and_later_pages(self):
+        pages = {
+            "hub": {"results": [{"id": "t", "has_children": True, "x": "top"}], "has_more": True, "next_cursor": "c"},
+            "hub&c": {"results": [{"id": "u", "x": "second-page"}], "has_more": False},
+            "t": {"results": [{"id": "v", "x": "nested"}], "has_more": False},
+        }
+
+        def fake(method, url, headers, body=None):
+            block = url.split("/blocks/")[1].split("/")[0]
+            return 200, pages[block + ("&c" if "start_cursor=c" in url else "")]
+
+        real, sync.http = sync.http, fake
+        try:
+            text = sync.notion_page_text("tok", "hub")
+        finally:
+            sync.http = real
+        for word in ("top", "nested", "second-page"):
+            self.assertIn(word, text)
+
+
 if __name__ == "__main__":
     unittest.main()

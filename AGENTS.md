@@ -15,7 +15,7 @@ Three jobs share this repo:
 
 | Job | Runs where / when | Files |
 |---|---|---|
-| **Repo → Notion sync** (the original) | GitHub Actions, daily `0 13 * * *` (monthly until 29 Nov 2026); a new `aoife-*` repo pings Telegram "Aoife hub · add …" | `sync.py`, `sync.yml`, `test_sync.py` |
+| **Repo → Notion sync** (the original) | GitHub Actions, daily `0 13 * * *` (monthly until 29 Nov 2026); it reads the Aoife Learning Hub page (secret `NOTION_HUB_PAGE_ID`; the integration must be connected to that page) and pings Telegram "Aoife hub · add …" for any live `aoife-*` app, bots excluded, the page does not name | `sync.py`, `sync.yml`, `test_sync.py` |
 | **Fleet health**: does every automation on the Mac and in the cloud still do real work? | Mac launchd `com.jalal.fleet-health`, 05:00 + 06:30; cloud watchdog `health.yml` daily | `fleet_health.py`, `run_health.sh`, `notion_health.py`, `health.yml`, `health.json`, `test_fleet_health.py`, `test_probes.py` |
 | **Mac Mini Schedule table**: the Mac's real launchd/cron list, mirrored to Notion | after each fleet run (Mac) + `health.yml` (cloud) | `schedule_snapshot.py`, `schedule.json`, `notion_schedule.py` |
 
