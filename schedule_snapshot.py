@@ -39,6 +39,11 @@ CATALOG = {
         "what": "06:25 ~/.local/bin/own-watch.py reads Composer read-only (GET score + inline backtest, nothing saved) for live Main, Opposite 3, the old ballast and 4 frozen runner trees, checks the 3 Opposite 3 tripwires + Main's dip-buy tripwire (own-watch-dip.js on the night shift's price pack), and writes the public-safe feed own.json (no tickers, levels or dollars) to the Split tile's gist; the dashboard relays it at /api/own for the Today card. Silent unless the set of tripped alarms changes (one Now card + one Alerts line) or the job crashes (one line a day)",
         "logs": "~/Library/Logs/own-watch.log",
         "notes": "Added 2026-11-28 (his yes to alarms + one race). Contract + race rule: ~/concierge/notes/own-watch-2026-11-28/. --dry prints the feed, sends and publishes nothing. Fleet rows: own-watch (log ends 'ok DATE · N alarms tripped · race day N') + the dashboard freshness item `own`. First quarterly race check 2027-01-22."},
+    "com.jalal.own-watch-drill": {
+        "title": "Own watch fire drill — weekly proof the own-watch backups still work",
+        "what": "Sunday 07:10 ~/.local/bin/own-watch-drill.py runs own-watch on a scratch state folder with Composer switched off and one thing broken at a time (backup engine, damaged state, changed runner tree, one feed home down, both down), then asks the live site once that it refuses a feed without the key. Never calls Composer, sends nothing, never touches the real state or feed.",
+        "logs": "~/Library/Logs/own-watch-drill.log",
+        "notes": "Added 2026-11-29 (his 'do all 5'). Fleet row own-watch-drill: log ends 'ok DATE · 6 of 6 drills passed'."},
     "com.jalal.puzzle-flags": {
         "title": "Puzzle flags — the tutor's 🚩 Puzzle wrong? button, fixed on the Mac",
         "what": "Every 30 min 07:07–21:37 ~/concierge/puzzle-flags/flags.py tick reads the open 🚩 flags from Think Lab, Story & Number Lab and Math Camp (GET /api/flags), saves a note per flag in ~/concierge/notes/puzzle-flags/, and 18:00–22:00 runs one headless Claude fix session per flag on the API credit lane (FIXER.md: reproduce, fix, gate, deploy, resolve the flag). One silent Telegram line per outcome; loud only when it needs Jalal",

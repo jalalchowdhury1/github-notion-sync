@@ -2933,7 +2933,20 @@ FLEET = [
      # for the Watch fix session (roster_rows hands it every text field of a row): where the code is, and the one trap
      "fix_note": "script ~/.local/bin/own-watch.py (tests test_own_watch.py beside it; contract "
                  "~/concierge/notes/own-watch-2026-11-28/CONTRACT.md). 'Main rules changed' = he edited live Main: set "
-                 "GUARDS to live Main's ten top guards and TELL him. Never change an alarm's rule, window or level."},
+                 "GUARDS to live Main's ten top guards and TELL him. Never change an alarm's rule, window or level. "
+                 "'backup numbers 3+ days' = Composer unread 3 mornings, the feed is our own engine's (check the Composer key "
+                 "and api status). 'feed home down 3+ days: gist|site' = one of the feed's two homes refuses writes (gist: gh "
+                 "login; site: ~/.config/own-watch/push.key v the dashboard's OWN_PUSH_KEY)."},
+    # own-watch-drill (29 Nov 2026, his "do all 5"): Sunday 07:10, breaks own-watch one way at a time on a scratch copy
+    # (Composer down -> backup engine, damaged state, changed runner tree, one home down, both down) and asks the site once
+    # that it refuses a keyless feed. Sends nothing, never calls Composer. A failed drill ends `failed: <names>`.
+    {"name": "own-watch-drill (Sunday fire drill of the own-watch backups)", "repo": None,
+     "probe": "log_tail", "path": "~/Library/Logs/own-watch-drill.log",
+     "last_line": r"^ok \d{4}-\d\d-\d\d · 6 of 6 drills passed$", "max_age_h": 170,
+     "fix_note": "script ~/.local/bin/own-watch-drill.py: the lines above the last name the drill that failed. It runs "
+                 "own-watch.py's main() on a temp state folder with Composer switched off; never touch the real "
+                 "~/.config/own-watch or call Composer to fix it. 'composer_down' failing = the backup engine "
+                 "(~/PycharmProjects/composer-auto-research nightshift run_bt + its price pack) no longer runs the saved trees."},
     # Watch (22 Oct 2026): the 2-min Mac monitor in ~/concierge/watch. Every tick whose live
     # step (reaper, cards, sessions) finished touches step.ok, so one older than 30 min means
     # Watch stopped or its live step crashes (25 Oct: state.json was saved even by a crashing tick).
