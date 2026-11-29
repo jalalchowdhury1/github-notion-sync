@@ -58,6 +58,7 @@ class Repo:
     default_branch: str
     files: set[str] = field(default_factory=set)
     readme: str = ""
+    about: str = ""  # README, else AGENTS.md: what the description is written from
 
 
 def http(
@@ -335,7 +336,7 @@ def clean_readme_excerpt(readme: str, max_chars: int = 1500) -> str:
 
 def describe_with_claude(api_key: str, repo: Repo, stack: list[str]) -> str:
     file_sample = sorted(repo.files)[:40]
-    readme_excerpt = clean_readme_excerpt(repo.readme)
+    readme_excerpt = clean_readme_excerpt(repo.about or repo.readme)
 
     user_content = f"""Write a 1-2 sentence description (max 200 chars) of what this GitHub repo DOES, in plain factual prose. Focus on the project's purpose and what it accomplishes — not its README structure, badges, or "getting started" boilerplate.
 
@@ -604,6 +605,9 @@ def main() -> int:
         print(f"  Scanning {repo.full_name}...", flush=True)
         repo.files = fetch_tree(gh_token, repo)
         repo.readme = fetch_readme(gh_token, repo)
+        # Most repos here keep AGENTS.md and no README; without it Claude guessed from the name
+        # (nightshift-site became "night shift schedules and team rotations").
+        repo.about = repo.readme or (fetch_file(gh_token, repo, "AGENTS.md") if "AGENTS.md" in repo.files else "")
         last_actions[repo.url] = fetch_last_actions_run(gh_token, repo)
         wanted_files = [
             "package.json", ".nvmrc", "pyproject.toml", "setup.py", "runtime.txt",
@@ -649,7 +653,7 @@ def main() -> int:
         stack = detect_stack(repo)
         runtimes = detect_runtimes(repo)
         status = compute_status(repo, last_actions.get(repo.url))
-        if keep_description(existing.get(repo.url), repo):
+        if os.environ.get("REDESCRIBE") != "true" and keep_description(existing.get(repo.url), repo):
             props = build_props(repo, stack, runtimes, status, "")
             del props["Description"]
         else:
