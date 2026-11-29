@@ -47,4 +47,4 @@ jobs:
         run: |
           curl -s -m 20 -X POST "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage" \
             --data-urlencode chat_id="${TELEGRAM_CHAT_ID}" \
-            --data-urlencode text="⚠️ Notion repo sync (GH_PAT expired?) FAILED: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            --data-urlencode text="⚠️ Notion repo sync or Aoife hub check FAILED (GH_PAT expired? hub page not shared?): ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

@@ -383,7 +383,7 @@ A single-file Python script (`sync.py`, stdlib-only — no third-party packages)
    deletes them, so manual `Notes` survive).
 
 **Trigger / where it runs:** GitHub Actions workflow `.github/workflows/sync.yml`,
-on a **monthly cron `0 13 1 * *`** (1st of each month, 13:00 UTC = 9am ET / 8am EST),
+on a **daily cron `0 13 * * *`** (13:00 UTC = 9am ET / 8am EST; monthly until 29 Nov 2026),
 plus `workflow_dispatch` (Actions tab → "Sync GitHub repos to Notion" → Run workflow).
 Runs on `ubuntu-latest`, Python 3.12, 15-min timeout. Nothing is deployed anywhere —
 the script just calls the GitHub, Notion, and Anthropic HTTP APIs.
@@ -398,7 +398,7 @@ its UUID is supplied at runtime via the `NOTION_DATABASE_ID` secret (not stored 
 ## 2. Architecture / data flow
 
 ```
-GitHub Actions (monthly cron, or manual)
+GitHub Actions (daily cron, or manual)
         │
         ▼
    python sync.py        (stdlib urllib only — no requirements.txt)
@@ -452,7 +452,7 @@ fatal. Output is verbose progress to stdout ending in
 
 ### CI run / schedule
 `.github/workflows/sync.yml` runs `python sync.py` with the four env vars wired from
-repo secrets (see §5). Monthly cron `0 13 1 * *` + manual dispatch.
+repo secrets (see §5). Daily cron `0 13 * * *` + manual dispatch.
 
 ### Env vars / where secrets live
 Secrets live in **GitHub Actions repository secrets** (Settings → Secrets and variables →
@@ -465,7 +465,8 @@ Actions). Never hardcode any of them — the repo is **public**.
 | `NOTION_DATABASE_ID` | yes | UUID of the Notion database (parent of the rows). Falls back to `NOTION_DATA_SOURCE_ID` if unset. |
 | `ANTHROPIC_API_KEY` | optional | Anthropic API key for Claude-generated descriptions. If absent, descriptions fall back to README/GitHub-description heuristics. |
 | `NOTION_SCHEDULE_DB_ID` | yes (health.yml only) | UUID of the **Mac Mini Schedule** Notion database (under 💻 Tech & Automation). Used only by `notion_schedule.py`. |
-| `TELEGRAM_TOKEN` / `TELEGRAM_CHAT_ID` | strongly recommended (health.yml only) | Lets `notion_health.py` send the dead-Mac / undelivered-digest alert from the cloud. Same bot+chat the Mac uses (`~/PycharmProjects/Dhaka flights/.env`). If unset, the watchdog still fails the run but only GitHub's failure email carries it. |
+| `NOTION_HUB_PAGE_ID` | yes (sync.yml) | Page id of the hand-kept **Aoife Learning Hub**. The integration must be connected to that page (page ••• → Connections). `sync.py` reads it and flags live `aoife-*` repos (bots excluded) the page does not name. Unset or unreadable = the table still syncs, then the run fails. |
+| `TELEGRAM_TOKEN` / `TELEGRAM_CHAT_ID` | yes (health.yml; sync.yml for the hub check's "Aoife hub · add …" line) | Lets `notion_health.py` send the dead-Mac / undelivered-digest alert from the cloud. Same bot+chat the Mac uses (`~/PycharmProjects/Dhaka flights/.env`). If unset, the watchdog still fails the run but only GitHub's failure email carries it. |
 | `ZINGER_BOT_TOKEN` / `SCHOOL_BOT_TOKEN` / `MILESTONES_BOT_TOKEN` / `HEALTH_BOT_TOKEN` | Mac-side only (`run_health.sh`) | Each bot's own token for its `telegram_webhook` row, grepped BY NAME from that bot's `.env` (health: `~/.config/secrets.env`). Same never-`source` rule as below. |
 | `ZINGER_/VOICES_/SCHOOL_/MILESTONES_/HEALTH_WEBHOOK_SECRET` | Mac-side only (`run_health.sh`) | Webhook secrets for the `bot_selftest` rows, sent only as a request header. Never logged, never in the roster. |
 | `DIGEST_URL` / `DIGEST_KEY` | Mac-side only (from the sourced `Dhaka flights/.env`) | health-hub Silent digest hand-off (`digest_post`). The cloud watchdog does not use them (it reads `/api/health` unauthenticated). |
@@ -652,9 +653,9 @@ Actions). Never hardcode any of them — the repo is **public**.
   and makes an *empty* `chore: keepalive [skip ci]` commit **only when the repo has been
   idle ≥ 40 days** (or `workflow_dispatch` with `force=true`). It needs `contents: write`
   (the only workflow that does; `sync.yml` is `contents: read`). Do not delete it or the
-  monthly sync will eventually stop firing. The comment in the file mentions "Daily/Historical
+  daily sync will eventually stop firing. The comment in the file mentions "Daily/Historical
   scrapers" — that wording was copied from another repo's keepalive; here the only cron it
-  protects is the monthly sync.
+  protects is the daily sync.
 
 - **Notion `Notes` column is sacred — the script NEVER writes it.** `build_props()` only
   emits `Name, Description, Stack, Language, Visibility, Status, Last updated, Repo URL,
@@ -675,7 +676,7 @@ Actions). Never hardcode any of them — the repo is **public**.
   repo is still there, deliberately frozen. It also made `compute_status`'s
   `is_archived -> "Archived"` branch dead code that could never execute. Found when
   `vix-fear-greed` was archived (2026-08-29) and would have flipped to Deleted on the next
-  monthly run. `test_sync.py` pins the labelling; the list flag itself is network wiring
+  run (monthly then). `test_sync.py` pins the labelling; the list flag itself is network wiring
   and is verified by running the sync and reading the row back.
 
 - **The target Notion DB must already have the exact column names/types** used in

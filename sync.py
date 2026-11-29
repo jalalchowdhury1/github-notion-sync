@@ -15,6 +15,8 @@ Required env vars:
     NOTION_TOKEN       Notion internal integration token (ntn_...)
     NOTION_DATABASE_ID Database UUID (the parent of the rows we upsert)
     ANTHROPIC_API_KEY  Anthropic API key for description generation (Claude Haiku)
+    NOTION_HUB_PAGE_ID Page id of the hand-kept Aoife Learning Hub (the hub check)
+    TELEGRAM_TOKEN / TELEGRAM_CHAT_ID  where the hub check says what is missing
 """
 
 from __future__ import annotations
@@ -488,12 +490,27 @@ def notion_page_text(token: str, block_id: str) -> str:
 
 
 def hub_missing(repos: list[Repo], hub_text: str) -> list[str]:
-    """Live aoife-* apps (not bots) that the Aoife Learning Hub page never names."""
+    """Live aoife-* apps (not bots) that the Aoife Learning Hub page never names.
+
+    Whole names only: "aoife-mathcamp" on the page must not count as "aoife-math".
+    """
     return [
         r.name for r in repos
         if r.name.startswith("aoife-") and not r.name.endswith("-bot")
-        and not r.is_archived and r.name not in hub_text
+        and not r.is_archived
+        and not re.search(rf"(?<![\w-]){re.escape(r.name)}(?![\w-])", hub_text)
     ]
+
+
+def keep_description(page: dict[str, Any] | None, repo: Repo) -> bool:
+    """True when the row already has a description and the repo has no push since:
+    no Claude call, and the text in Notion is left alone."""
+    if not page:
+        return False
+    p = page.get("properties", {})
+    has_text = any(t.get("plain_text") for t in p.get("Description", {}).get("rich_text", []))
+    last = (p.get("Last updated", {}).get("date") or {}).get("start")
+    return has_text and last == repo.pushed_at[:10]
 
 
 def text_chunks(s: str) -> list[dict[str, Any]]:
@@ -600,6 +617,26 @@ def main() -> int:
                 if content:
                     repo.files_content[f] = content
 
+    # The Aoife Learning Hub page is hand-kept: say which live aoife-* apps it does not list.
+    # Runs before the table sync and never stops it; a failure here fails the run at the end.
+    hub_error = ""
+    try:
+        missing = hub_missing(repos, notion_page_text(notion_token, os.environ["NOTION_HUB_PAGE_ID"]))
+        print(f"Aoife hub missing: {missing}", flush=True)
+        if missing:
+            status, _ = http(
+                "POST",
+                f"https://api.telegram.org/bot{os.environ['TELEGRAM_TOKEN']}/sendMessage",
+                {"Content-Type": "application/json"},
+                {"chat_id": os.environ["TELEGRAM_CHAT_ID"], "parse_mode": "HTML",
+                 "text": f"<b>🧠 Aoife hub · add {', '.join(missing)}</b>"},
+            )
+            if status != 200:
+                raise RuntimeError(f"Telegram send failed: {status}")
+    except (KeyError, RuntimeError) as e:
+        hub_error = f"Aoife hub check FAILED: {e!r}"
+        print(hub_error, file=sys.stderr, flush=True)
+
     print("Querying existing Notion rows...", flush=True)
     existing = notion_query_all(notion_token, database_id)
     print(f"  {len(existing)} existing rows", flush=True)
@@ -612,8 +649,11 @@ def main() -> int:
         stack = detect_stack(repo)
         runtimes = detect_runtimes(repo)
         status = compute_status(repo, last_actions.get(repo.url))
-        description = make_description(repo, stack, anthropic_key)
-        props = build_props(repo, stack, runtimes, status, description)
+        if keep_description(existing.get(repo.url), repo):
+            props = build_props(repo, stack, runtimes, status, "")
+            del props["Description"]
+        else:
+            props = build_props(repo, stack, runtimes, status, make_description(repo, stack, anthropic_key))
         action = upsert_page(notion_token, database_id, existing, repo, props)
         if action == "created":
             created += 1
@@ -636,21 +676,10 @@ def main() -> int:
         deleted += 1
         print(f"    [deleted] {url}", flush=True)
 
-    # The Aoife Learning Hub page is hand-kept: say which live aoife-* apps it does not list.
-    hub_id = os.environ.get("NOTION_HUB_PAGE_ID")
-    new_aoife = hub_missing(repos, notion_page_text(notion_token, hub_id)) if hub_id else []
-    print(f"Aoife hub missing: {new_aoife}", flush=True)
-    tg_token, tg_chat = os.environ.get("TELEGRAM_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
-    if new_aoife and tg_token and tg_chat:
-        http(
-            "POST",
-            f"https://api.telegram.org/bot{tg_token}/sendMessage",
-            {"Content-Type": "application/json"},
-            {"chat_id": tg_chat, "parse_mode": "HTML",
-             "text": f"<b>🧠 Aoife hub · add {', '.join(new_aoife)}</b>"},
-        )
-
     print(f"\nDone. created={created} updated={updated} marked_deleted={deleted}")
+    if hub_error:
+        print(hub_error, file=sys.stderr)
+        return 1
     return 0
 
 

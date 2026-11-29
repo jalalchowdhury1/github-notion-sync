@@ -67,6 +67,8 @@ Versions in the deprecated set are flagged with ⚠️:
 | `GH_PAT` | GitHub PAT (classic) with `repo` + `read:user` scopes — needed to read private repos |
 | `NOTION_TOKEN` | Notion internal integration token (`ntn_...`) shared with the database |
 | `NOTION_DATABASE_ID` | UUID of the Notion database (parent of the rows) |
+| `NOTION_HUB_PAGE_ID` | Page id of the Aoife Learning Hub; the integration must be connected to that page |
+| `TELEGRAM_TOKEN` / `TELEGRAM_CHAT_ID` | Where the hub check and the failure alert are sent |
 
 ## Local run
 

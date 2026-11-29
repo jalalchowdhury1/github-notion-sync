@@ -69,6 +69,28 @@ class HubCheck(unittest.TestCase):
         repos = [r("aoife-math"), r("aoife-new"), r("aoife-old", True), r("aoife-school-bot"), r("nuts")]
         self.assertEqual(sync.hub_missing(repos, '{"code": "aoife-math"}'), ["aoife-new"])
 
+    def test_a_longer_name_on_the_hub_does_not_hide_a_shorter_one(self):
+        def r(name):
+            x = repo()
+            x.name = name
+            return x
+        repos = [r("aoife-math"), r("aoife-mathcamp")]
+        hub = '"https://aoife-mathcamp.vercel.app/k" <code>aoife-mathcamp</code>'
+        self.assertEqual(sync.hub_missing(repos, hub), ["aoife-math"])
+        self.assertEqual(sync.hub_missing(repos, hub + ' "https://aoife-math.vercel.app"'), [])
+
+    def test_description_is_kept_only_when_present_and_no_push_since(self):
+        r = repo(pushed_days_ago=0)
+        day = r.pushed_at[:10]
+        def page(text, date):
+            return {"properties": {"Description": {"rich_text": [{"plain_text": text}] if text else []},
+                                   "Last updated": {"date": {"start": date} if date else None}}}
+        self.assertTrue(sync.keep_description(page("what it is", day), r))
+        self.assertFalse(sync.keep_description(page("what it is", "2020-01-01"), r))   # pushed since
+        self.assertFalse(sync.keep_description(page("", day), r))                      # empty
+        self.assertFalse(sync.keep_description(page("what it is", None), r))
+        self.assertFalse(sync.keep_description(None, r))                               # new repo
+
     def test_page_text_reads_nested_blocks_and_later_pages(self):
         pages = {
             "hub": {"results": [{"id": "t", "has_children": True, "x": "top"}], "has_more": True, "next_cursor": "c"},
