@@ -901,6 +901,13 @@ N-series in `~/.local/bin/test_fleet_diagnose.py`.
 
 Rows here: `money-burn (06:20 💸 digest spend line)` and `fleet-diagnose (auto-diagnosis of red rows)`.
 
+**own-watch row (28 Nov 2026).** `own-watch (06:25 alarms on what he owns + race)`: `log_tail` on
+`~/Library/Logs/own-watch.log`, green only on the last line `ok ASOF · N alarms tripped · race day D`. Red forms:
+`failed: …`, `race not read …`, `unread 3+ days: …`, `Main rules changed …` (he edited live Main: set `GUARDS` in
+`~/.local/bin/own-watch.py` to live Main and tell him; never change an alarm rule). The row's `fix_note` carries this to the
+Watch fix session. What the SCREEN serves is graded by the dashboard freshness row's `own` item (30 h). Contract:
+`~/concierge/notes/own-watch-2026-11-28/CONTRACT.md`.
+
 ## History: the fleet-health §1 prose as it stood before the 2026-09-27 rewrite
 
 > Kept for the WHY behind each rule. **Superseded by §1 wherever they differ.** Known
