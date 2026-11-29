@@ -576,6 +576,7 @@ def main() -> int:
 
     seen_urls: set[str] = set()
     created = updated = 0
+    new_aoife: list[str] = []
 
     for repo in repos:
         seen_urls.add(repo.url)
@@ -587,6 +588,8 @@ def main() -> int:
         action = upsert_page(notion_token, database_id, existing, repo, props)
         if action == "created":
             created += 1
+            if repo.name.startswith("aoife-") and not repo.is_archived:
+                new_aoife.append(repo.name)
         else:
             updated += 1
         print(f"    [{action}] {repo.name} | {','.join(stack)} | {status}", flush=True)
@@ -605,6 +608,17 @@ def main() -> int:
         mark_deleted(notion_token, page)
         deleted += 1
         print(f"    [deleted] {url}", flush=True)
+
+    # A new aoife-* repo is not on the hand-kept Aoife Learning Hub page yet: say so once.
+    tg_token, tg_chat = os.environ.get("TELEGRAM_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
+    if new_aoife and tg_token and tg_chat:
+        http(
+            "POST",
+            f"https://api.telegram.org/bot{tg_token}/sendMessage",
+            {"Content-Type": "application/json"},
+            {"chat_id": tg_chat, "parse_mode": "HTML",
+             "text": f"<b>🧠 Aoife hub · add {', '.join(new_aoife)}</b>"},
+        )
 
     print(f"\nDone. created={created} updated={updated} marked_deleted={deleted}")
     return 0

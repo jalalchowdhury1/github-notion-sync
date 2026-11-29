@@ -3,7 +3,7 @@
 Three jobs live here (full detail in [`AGENTS.md`](AGENTS.md) — read that before
 changing anything):
 
-1. **Repo → Notion sync** (below): monthly, lists every repo I own, classifies
+1. **Repo → Notion sync** (below): daily, lists every repo I own, classifies
    what it uses, and writes/updates rows in a Notion database under
    **💻 Tech & Automation**.
 2. **Fleet health** (`fleet_health.py`): every morning on the Mac mini, 71
@@ -18,7 +18,7 @@ This repo is public: no tokens, webhook secrets or `?s=` URLs in code or logs.
 
 ## How it runs
 
-- **When:** 1st of every month at 9am ET (cron: `0 13 1 * *` UTC).
+- **When:** Every day at 9am ET (cron: `0 13 * * *` UTC); a new `aoife-*` repo also pings Telegram to add it to the Aoife Learning Hub page.
 - **Where:** GitHub Actions workflow `.github/workflows/sync.yml`.
 - **Manual run:** Actions tab → "Sync GitHub repos to Notion" → "Run workflow".
 

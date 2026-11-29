@@ -2,8 +2,9 @@ name: Sync GitHub repos to Notion
 
 on:
   schedule:
-    # 1st of every month at 13:00 UTC = 9am ET (8am during EST)
-    - cron: '0 13 1 * *'
+    # Every day at 13:00 UTC = 9am ET (8am during EST). Was monthly until 29 Nov 2026:
+    # 7 new repos sat missing from Notion for up to 4 weeks.
+    - cron: '0 13 * * *'
   workflow_dispatch: {}
 
 permissions:
@@ -30,6 +31,8 @@ jobs:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python sync.py
 
       - name: Failure alert to Telegram
