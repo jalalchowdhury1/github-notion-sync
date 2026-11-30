@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-29 05:02",
+ "updated": "2026-11-30 05:03",
  "jobs": [
   {
    "key": "com.jalal.aaii-macromicro",
@@ -552,14 +552,24 @@
    "notes": "Added 2026-09-11 after macOS logged the user out at 23:57 to install 15.7.9, the install failed with a boot-policy error, the Mac restarted, and FileVault held it at the login screen until 09:01 — every overnight job is a *user* LaunchAgent and needs a logged-in session, so none of them ran. The non-obvious trap: launchd only replays a missed StartCalendarInterval when the agent was already loaded and the machine merely slept; with no session at midnight the agents did not exist at all, so when they finally loaded at 09:01 they just scheduled their next run for tonight — the whole night vanished with no error anywhere, and fleet-health, the thing that would normally have caught it, was itself a user agent and died with everything else. EVENT-DRIVEN, not scheduled — it has no calendar slot to grade, and it is SILENT on every normal day (session loads, all jobs already ran, nothing sent), so like the temporary reminder jobs above, do NOT add a fleet-health probe: a probe here would false-alarm on every quiet day. The self-heal split is deliberate: light jobs are plain API calls that finish in a couple of minutes and disturb nothing, so there is no reason to make Jalal ask for them; the heavy Chrome-driving scrapers take 10-35 min and would seize the machine mid-morning — standing rule is no daytime scheduling, so those always wait for Jalal. Companion manual command: `catchup-overnight` (~/.local/bin/catchup-overnight.sh, aliased in ~/.zshrc), which Jalal runs himself to replay whatever is still outstanding"
   },
   {
+   "key": "com.jalal.own-watch-drill",
+   "title": "Own watch fire drill — weekly proof the own-watch backups still work",
+   "when": "Sunday 7:10 AM",
+   "frequency": "Weekly",
+   "mechanism": "launchd com.jalal.own-watch-drill → ~/.local/bin/own-watch-drill.py",
+   "what": "Sunday 07:10 ~/.local/bin/own-watch-drill.py runs own-watch on a scratch state folder with Composer switched off and one thing broken at a time (backup engine, damaged state, changed runner tree, one feed home down, both down), then asks the live site once that it refuses a feed with a wrong key and still serves the card. Each drill also checks the backup's alarms were read (not just present) and that a card rings only for a trip. Never calls Composer, sends nothing, never touches the real state or feed.",
+   "logs": "~/Library/Logs/own-watch-drill.log",
+   "notes": "Added 2026-11-29 (his 'do all 5'). Fleet row own-watch-drill: log ends 'ok DATE · 6 of 6 drills passed'."
+  },
+  {
    "key": "com.jalal.own-watch",
    "title": "Own watch — alarms on what he owns + the 4-runner race (Today card on Finance /v2)",
    "when": "6:25 AM",
    "frequency": "Daily",
    "mechanism": "launchd com.jalal.own-watch → ~/.local/bin/own-watch.py",
-   "what": "06:25 ~/.local/bin/own-watch.py reads Composer read-only (GET score + inline backtest, nothing saved) for live Main, Opposite 3, the old ballast and 4 frozen runner trees, checks the 3 Opposite 3 tripwires + Main's dip-buy tripwire (own-watch-dip.js on the night shift's price pack), and writes the public-safe feed own.json (no tickers, levels or dollars) to the Split tile's gist; the dashboard relays it at /api/own for the Today card. Silent unless the set of tripped alarms changes (one Now card + one Alerts line) or the job crashes (one line a day)",
+   "what": "06:25 ~/.local/bin/own-watch.py reads Composer read-only (GET score + inline backtest, nothing saved) for live Main, Opposite 3, the old ballast and 4 frozen runner trees, checks the 3 Opposite 3 tripwires + Main's dip-buy tripwire (own-watch-dip.js on the night shift's price pack), and writes the public-safe feed own.json (no tickers, levels or dollars) to two homes: the Split tile's gist and POST /api/own on the dashboard, which relays it for the Today card. Composer not read after 3 asks 20 min apart (such a run can last 80 min or more): the curves Composer served on the last good run are carried on by its own engine's moves for the days since (the trees saved that run, replayed on the night shift's price pack), and the feed says src backup. Keeps a dated copy of the feed and its state per day in ~/.config/own-watch/archive. Silent unless a new alarm trips (one Now card + one Alerts line; on a backup day the line says backup numbers) or the job crashes (one line a day)",
    "logs": "~/Library/Logs/own-watch.log",
-   "notes": "Added 2026-11-28 (his yes to alarms + one race). Contract + race rule: ~/concierge/notes/own-watch-2026-11-28/. --dry prints the feed, sends and publishes nothing. Fleet rows: own-watch (log ends 'ok DATE · N alarms tripped · race day N') + the dashboard freshness item `own`. First quarterly race check 2027-01-22."
+   "notes": "Added 2026-11-28 (his yes to alarms + one race). Contract + race rule: ~/concierge/notes/own-watch-2026-11-28/. --dry prints the feed, sends and publishes nothing. Fleet rows: own-watch (log ends 'ok DATE · N alarms tripped · race day N'; red on 'backup numbers 3+ days', 'Composer refused (NNN)', 'numbers old', 'not written 3+ days: gist|site|copies', 'unread 3+ days', 'race not read', 'Main rules changed', 'failed') + the dashboard freshness item `own`. Backups added 2026-11-29 (CONTRACT.md 'Backups'); own-watch-drill proves them every Sunday. First quarterly race check 2027-01-22."
   },
   {
    "key": "com.jalal.pack-refresh",
