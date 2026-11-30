@@ -236,7 +236,8 @@ class TestRosterGuards(unittest.TestCase):
         for bad in ("failed: RuntimeError", "failed: HTTPError 401", "race not read · 2026-11-27 · 0 alarms tripped", "unread 3+ days: dip",
                     "not written 3+ days: site", "not written 3+ days: gist, copies", "Composer not read: ConnectionError",
                     "backup numbers 3+ days: Composer not read · 2026-11-27 · 0 alarms tripped", "backup numbers: Composer not read (day 1)",
-                    "Main rules changed · Dip engine unread · set GUARDS in own-watch.py to live Main and tell him", "site not written: push failed (401)"):
+                    "Main rules changed · Dip engine unread · set GUARDS in own-watch.py to live Main and tell him", "site not written: push failed (401)",
+                    "unread 3+ days: Dip engine (price pack behind)", "numbers old: last close 2026-11-24", "Composer refused (401): backup numbers"):
             self.assertNotRegex(bad, row["last_line"], bad)
         self.assertRegex("ok 2026-11-29 · 6 of 6 drills passed", drill["last_line"])
         for bad in ("failed: composer_down", "failed: composer_down, site", "ok 2026-11-29 · 5 of 6 drills passed", "composer_down FAILED"):
@@ -247,8 +248,11 @@ class TestRosterGuards(unittest.TestCase):
             self.assertFalse(fh.probe_log_tail(f.name, drill["last_line"], drill["max_age_h"])[0])
         finally:
             os.unlink(f.name)
-        for said in ("not written 3+ days: gist|site|copies", "never edit FROZEN", "--dry", "redeploy"):
+        for said in ("not written 3+ days: gist|site|copies", "never edit FROZEN", "--dry", "redeploy",
+                     # 2026-11-29 round 3: a fix session was sent to the key for every push code, told a parse error was his edit, and could start a second run
+                     "pgrep -f own-watch.py", "not parsed", "numbers old", "Composer refused", "422", "409", "503", "405", "'stale'"):
             self.assertIn(said, row["fix_note"])
+        self.assertIn("lines the drill printed", drill["fix_note"])
         self.assertNotIn("feed home down", row["fix_note"])
 
     def test_aoife_typing_log_tail_has_a_retry_grace_window(self):

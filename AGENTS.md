@@ -905,9 +905,12 @@ Rows here: `money-burn (06:20 💸 digest spend line)` and `fleet-diagnose (auto
 
 **own-watch row (28 Nov 2026).** `own-watch (06:25 alarms on what he owns + race)`: `log_tail` on
 `~/Library/Logs/own-watch.log`, green only on the last line `ok ASOF · N alarms tripped · race day D`. Red forms:
-`failed: …`, `race not read …`, `unread 3+ days: …`, `Main rules changed …` (he edited live Main: set `GUARDS` in
+`failed: …`, `race not read …`, `unread 3+ days: NAME (why)`, `numbers old: last close DATE`, `Composer refused (NNN): backup
+numbers`, `backup numbers 3+ days: …`, `not written 3+ days: …`, `Main rules changed …` (he edited live Main: set `GUARDS` in
 `~/.local/bin/own-watch.py` to live Main and tell him; never change an alarm rule). The row's `fix_note` carries this to the
-Watch fix session. What the SCREEN serves is graded by the dashboard freshness row's `own` item (30 h). Contract:
+Watch fix session, with what each push code means and "never start a run while one is running". Second row
+`own-watch-drill (Sunday fire drill of the own-watch backups)`: `log_tail` on `~/Library/Logs/own-watch-drill.log`, green only
+on `ok DATE · 6 of 6 drills passed` (170 h). What the SCREEN serves is graded by the dashboard freshness row's `own` item (30 h). Contract:
 `~/concierge/notes/own-watch-2026-11-28/CONTRACT.md`.
 
 ## History: the fleet-health §1 prose as it stood before the 2026-09-27 rewrite

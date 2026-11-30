@@ -2931,23 +2931,45 @@ FLEET = [
     # Main's dip-buy tripwire, a 4-runner race). It feeds the Today card on Finance /v2 (own.json in the
     # Split gist -> /api/own; the dashboard freshness row's `own` item grades what the screen serves).
     # A failed run ends `failed: ...`; --dry never writes this log. Other red last lines: `race not read ...`,
-    # `unread 3+ days: ...`, `Main rules changed ...` (day 1: the dip alarm cannot heal by itself), `backup numbers 3+ days: ...`
-    # (Composer unread 3 mornings; days 1-2 on the own engine's numbers end `ok`), `not written 3+ days: gist|site|copies`.
-    # A Composer outage makes the run wait 20 + 20 min: it can end near 07:10, after the 06:30 grade (stdout reaches the log
-    # when the run ends, so the 06:30 grade still reads yesterday's line inside 26 h; a red last line buzzes at the next grade).
+    # `unread 3+ days: NAME (why)`, `Main rules changed ...` (day 1: the dip alarm cannot heal by itself), `numbers old: last close
+    # DATE` (3+ trading days behind), `Composer refused (NNN): backup numbers` (day 1: a refusal does not heal by itself),
+    # `backup numbers 3+ days: ...` (Composer unread 3 mornings; days 1-2 of a plain outage end `ok` on Composer's saved history
+    # carried on by the own engine's moves), `not written 3+ days: gist, site, copies` (any of the three).
+    # Timing (corrected 29 Nov round 3): Watch grades this row every 2 min, so a red last line opens a fix session at once. A
+    # Composer outage makes the run wait 20 + 20 min and every call tries 4 times: a run can last 80 min or more. Its stdout
+    # reaches the log only when it ends, so until then the row reads yesterday's line; 26 h holds a run that ends by about 08:25.
     {"name": "own-watch (06:25 alarms on what he owns + race)", "repo": None,
      "feeds_screen": True, "screen_repo": "financial-telegram-bot",
      "probe": "log_tail", "path": "~/Library/Logs/own-watch.log",
      "last_line": r"^ok \d{4}-\d\d-\d\d · \d+ alarms tripped · race day \d+$", "max_age_h": 26,
      # for the Watch fix session (roster_rows hands it every text field of a row): where the code is, and the one trap
      "fix_note": "script ~/.local/bin/own-watch.py (tests test_own_watch.py beside it; contract "
-                 "~/concierge/notes/own-watch-2026-11-28/CONTRACT.md). The lines above the last say why ('site not written: "
+                 "~/concierge/notes/own-watch-2026-11-28/CONTRACT.md). FIRST run pgrep -f own-watch.py: never start a run while one "
+                 "is running (a slow Composer morning runs 80 min or more and its lines reach the log only when it ends). Row "
+                 "'stale' = the job did not run today or is still running; 'missing' = the log file is gone. "
+                 "The lines above the last say why ('site not written: "
                  "push failed (401)', 'race not read: a runner tree changed'). 'Main rules changed' = he edited live Main: set "
-                 "GUARDS to live Main's ten top guards and TELL him. Never change an alarm's rule, window or level. "
-                 "'backup numbers 3+ days' = Composer unread 3 mornings, the feed is our own engine's: check the Composer key "
+                 "GUARDS to live Main's ten top guards and TELL him; but when a line above says \"dip not read: Main's tree not "
+                 "parsed\", Composer changed its tree format and he edited nothing: fix spine(), leave GUARDS, do not tell him he "
+                 "edited. Never change an alarm's rule, window or level. "
+                 "'unread 3+ days: NAME (why)' = that alarm had no reading for 3 days, and the why is its note: 'numbers old' = "
+                 "the curves stop at an old close; 'price pack behind' or 'not read' = the night shift's price pack or the dip "
+                 "helper (see 'dip not read:' above); 'old ballast not served' or 'old ballast behind' = Composer no longer serves "
+                 "the old ballast: tell him, no code fix; 'history short' = a curve under 760 days. "
+                 "'numbers old: last close DATE' = the numbers are 3+ trading days behind: check Composer serves a newer close; "
+                 "a market closed two weekdays in a row gives one false red, nothing to fix. "
+                 "'Composer refused (NNN): backup numbers' = Composer said no and will not heal by itself: 401 or 403 = the "
+                 "Composer key in composer-auto-research's .env no longer works (tell him, only he can make a key); 404 = a "
+                 "symphony id in SIDS is gone (ask him, never guess an id). "
+                 "'backup numbers 3+ days' = Composer unread 3 mornings, the feed is Composer's saved history carried on by our "
+                 "own engine: check the Composer key "
                  "and api status; a plain Composer outage needs no code fix. 'not written 3+ days: gist|site|copies' = a place "
-                 "the feed is written refuses (gist: gh login; site: ~/.config/own-watch/push.key v the dashboard's OWN_PUSH_KEY, "
-                 "compare by sha256 and never print either, and a changed Vercel env only counts after a redeploy; copies: "
+                 "the feed is written refuses (gist: gh login, a 404 = the gist is gone; site: only 'push failed (401)' is the "
+                 "key: ~/.config/own-watch/push.key v the dashboard's OWN_PUSH_KEY, "
+                 "compare by sha256 and never print either, and a changed Vercel env only counts after a redeploy; 422 = this "
+                 "Mac's clock is 5+ min ahead or the feed carries something the dashboard relay does not know; 409 = the site "
+                 "already holds a newer copy; 503 = the site's store is down; 405 = the dashboard's POST route is not deployed; "
+                 "0 = no answer; copies: "
                  "~/.config/own-watch/archive or trees not writable). 'a runner tree changed' = restore with git -C ~/concierge "
                  "checkout notes/own-watch-2026-11-28/trees; never edit FROZEN or a tree to make it pass. --dry writes to neither "
                  "home, so it cannot prove a home fix; a real run (03:35-21:00 only) can ring him on a new trip."},
@@ -2959,8 +2981,10 @@ FLEET = [
      "last_line": r"^ok \d{4}-\d\d-\d\d · 6 of 6 drills passed$", "max_age_h": 170,
      "fix_note": "script ~/.local/bin/own-watch-drill.py: the lines above the last name the drill that failed and what the job said. It runs "
                  "own-watch.py's main() on a temp state folder with Composer switched off; never touch the real "
-                 "~/.config/own-watch or call Composer to fix it. 'composer_down' failing = the backup engine "
-                 "(~/PycharmProjects/composer-auto-research nightshift run_bt + its price pack) no longer runs the saved trees."},
+                 "~/.config/own-watch or call Composer to fix it. A drill fails for more than one reason: read the lines the drill printed "
+                 "under its name before touching anything. 'composer_down' failing is often the backup engine "
+                 "(~/PycharmProjects/composer-auto-research nightshift run_bt + its price pack) no longer running the saved trees, "
+                 "but also a pack that is behind or an alarm that reads unread."},
     # Watch (22 Oct 2026): the 2-min Mac monitor in ~/concierge/watch. Every tick whose live
     # step (reaper, cards, sessions) finished touches step.ok, so one older than 30 min means
     # Watch stopped or its live step crashes (25 Oct: state.json was saved even by a crashing tick).
