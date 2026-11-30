@@ -608,6 +608,11 @@ def main() -> int:
         # Most repos here keep AGENTS.md and no README; without it Claude guessed from the name
         # (nightshift-site became "night shift schedules and team rotations").
         repo.about = repo.readme or (fetch_file(gh_token, repo, "AGENTS.md") if "AGENTS.md" in repo.files else "")
+        # Start at "## What it is" when there is one: dated change notes above it misled Claude
+        # (wayback-lane's "keep one race" became a race-results leaderboard).
+        what = re.search(r"^##+ What\b", repo.about, flags=re.M | re.I)
+        if what:
+            repo.about = repo.about[what.start():]
         last_actions[repo.url] = fetch_last_actions_run(gh_token, repo)
         wanted_files = [
             "package.json", ".nvmrc", "pyproject.toml", "setup.py", "runtime.txt",
