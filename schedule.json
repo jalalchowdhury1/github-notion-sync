@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-30 05:03",
+ "updated": "2026-12-02 05:02",
  "jobs": [
   {
    "key": "com.jalal.aaii-macromicro",
@@ -409,6 +409,16 @@
    "mechanism": "launchd com.jalal.llm-balance-check → ~/.local/bin/llm-balance-check.sh",
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
    "logs": "~/Library/Logs/llm-balance-check.log",
+   "notes": ""
+  },
+  {
+   "key": "com.jalal.lock-at-login",
+   "title": "com.jalal.lock-at-login",
+   "when": "—",
+   "frequency": "Always on",
+   "mechanism": "launchd com.jalal.lock-at-login → -c",
+   "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
+   "logs": "—",
    "notes": ""
   },
   {
