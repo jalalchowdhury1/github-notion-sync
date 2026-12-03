@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-02 05:02",
+ "updated": "2026-12-03 05:01",
  "jobs": [
   {
    "key": "com.jalal.aaii-macromicro",
@@ -149,6 +149,16 @@
    "mechanism": "launchd com.jalal.coach-email-reminder → ~/.local/bin/coach-email-reminder.sh",
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
    "logs": "~/Library/Logs/coach-email-reminder.log",
+   "notes": ""
+  },
+  {
+   "key": "com.jalal.coach-relay",
+   "title": "com.jalal.coach-relay",
+   "when": "—",
+   "frequency": "Always on",
+   "mechanism": "launchd com.jalal.coach-relay → /opt/homebrew/opt/python@3.14/bin/python3.14",
+   "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
+   "logs": "~/Library/Logs/coach-relay.log",
    "notes": ""
   },
   {
