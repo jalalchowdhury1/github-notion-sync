@@ -2559,6 +2559,12 @@ FLEET = [
     {"name": "later-jar (screen serves a fresh YNAB copy)", "repo": "later-jar",
      "probe": "freshness", "url": "https://later-jar.vercel.app/api/freshness",
      "expect_items": ["ynab-jars"]},
+    # algos (2026-12-04): Jalal's one Composer dashboard. Every card is a relayed copy of a feed the
+    # Mac or the night shift writes (own, split, centred, catalysts, night-shift KV, this health file).
+    # Red when the screen serves a copy past its feed's own cadence. Ages only; the site itself is private.
+    {"name": "algos (screen serves fresh algo feeds)", "repo": "algos",
+     "probe": "freshness", "url": "https://algos-jalal.vercel.app/api/freshness",
+     "expect_items": ["split", "centred", "own", "catalysts", "lane", "health"]},
     # tesla-watch (2026-10-10): Mac launchd com.jalal.tesla-watch 08:10/13:10/19:10 ET opens a real
     # Chrome (Akamai blocks headless) on tesla.com -> public/data/latest.json -> git push -> Vercel.
     # Writer row: the run line only counts when Tesla was read, every formula check matched
