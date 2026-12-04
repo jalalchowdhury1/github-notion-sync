@@ -421,6 +421,24 @@ def _failed_log_tail(repo, run_id, max_chars=1200, keep=14):
         return ""
 
 
+GH_LOG_TRIES, GH_LOG_PAUSE_S = 4, 3
+
+
+def _gh_run_log(repo, run_id):
+    """`gh run view --log`, retried: GitHub's jobs API 502'd about half the calls on
+    3 Dec 2026, and Watch's re-probe tries once — a single 502 kept a healthy
+    ynab-budget-brief row red. Returns the last CompletedProcess."""
+    for i in range(GH_LOG_TRIES):
+        p = subprocess.run(["gh", "run", "view", str(run_id), "-R",
+                            f"{GH_USER}/{repo}", "--log"],
+                           capture_output=True, text=True, timeout=120)
+        if p.returncode == 0 and p.stdout.strip():
+            return p
+        if i < GH_LOG_TRIES - 1:
+            time.sleep(GH_LOG_PAUSE_S * (i + 1))
+    return p
+
+
 def probe_gh_run(repo, workflow, max_age_h, log_grep=None, expect_event=None,
                  no_rescue=False, rescue_max_failures=None, **_):
     """Latest workflow run: recent + successful; optionally grep the log for
@@ -585,10 +603,7 @@ def probe_gh_run(repo, workflow, max_age_h, log_grep=None, expect_event=None,
         # {utctoday}, so the 23:00 ET quiet run still graded a UTC-labelled slot
         # against the local date and paged a healthy financial-dashboard-history.
         patterns = [_expand_dates(p) for p in patterns]
-        lp = subprocess.run(
-            ["gh", "run", "view", str(run["databaseId"]), "-R",
-             f"{GH_USER}/{repo}", "--log"],
-            capture_output=True, text=True, timeout=120)
+        lp = _gh_run_log(repo, run["databaseId"])
         log = lp.stdout
         # A log we could not FETCH is not a log with missing markers. Ignoring the
         # return code turns any GitHub API wobble (5xx, rate limit, logs still
@@ -625,10 +640,7 @@ def probe_gh_run(repo, workflow, max_age_h, log_grep=None, expect_event=None,
             cand_ts = datetime.datetime.strptime(cand["createdAt"][:16], "%Y-%m-%dT%H:%M")
             if _age_hours(cand_ts.replace(tzinfo=datetime.timezone.utc).timestamp()) > max_age_h:
                 continue
-            clp = subprocess.run(
-                ["gh", "run", "view", str(cand["databaseId"]), "-R",
-                 f"{GH_USER}/{repo}", "--log"],
-                capture_output=True, text=True, timeout=120)
+            clp = _gh_run_log(repo, cand["databaseId"])
             if clp.returncode != 0 or not clp.stdout.strip():
                 # 3 Dec 2026 (ynab-budget-brief): the run that DID the work 502'd here
                 # and the row went red. Keep looking; if nothing rescues, raise below

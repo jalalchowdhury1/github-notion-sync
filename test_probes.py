@@ -249,7 +249,9 @@ class GhRun(_Patched):
 
     def setUp(self):
         super().setUp()
-        self.runs, self.logs, self.calls = [], {}, []
+        self.runs, self.logs, self.calls, self.flaky = [], {}, [], {}
+        self._pause, fh.GH_LOG_PAUSE_S = fh.GH_LOG_PAUSE_S, 0
+        self.addCleanup(setattr, fh, "GH_LOG_PAUSE_S", self._pause)
 
         def fake(cmd, *a, **k):
             self.calls.append(cmd)
@@ -259,6 +261,9 @@ class GhRun(_Patched):
                 return _proc(0, "2026-09-27T01:00:00Z Error: boom\n")
             if "--log" in cmd:
                 rid = int(cmd[3])
+                if self.flaky.get(rid, 0) > 0:      # GitHub's jobs API 502 (3 Dec 2026)
+                    self.flaky[rid] -= 1
+                    return _proc(1, "", "failed to get jobs: HTTP 502: Server Error")
                 if rid not in self.logs:
                     return _proc(1, "", "HTTP 410")
                 return _proc(0, self.logs[rid])
@@ -441,6 +446,22 @@ class GhRun(_Patched):
         self.logs[7] = "Sent eating-out brief:\n"
         self.assertFalse(fh.probe_gh_run("r", "w.yml", 36, log_grep=pats,
                                          expect_event="workflow_dispatch")[0])
+
+    def test_log_grep_survives_a_few_502s_in_one_probe(self):
+        # Watch's re-probe tries ONCE; the jobs API 502'd ~half the calls on 3 Dec.
+        # The log fetch itself must retry, on the newest run and the rescue run alike.
+        self.runs = [self.run_(8, 1, event="schedule"),
+                     self.run_(7, 4, event="workflow_dispatch")]
+        self.logs[8] = "skipping duplicate.\n"
+        self.logs[7] = "Sent eating-out brief:\nSent family brief:\n"
+        self.flaky = {8: 2, 7: fh.GH_LOG_TRIES - 1}
+        ok, d = fh.probe_gh_run("r", "w.yml", 36, expect_event="workflow_dispatch",
+                                log_grep=[r"Sent eating-out brief:", r"Sent family brief:"])
+        self.assertTrue(ok, d)
+        # Tripwire: a 502 on every try is still not a pass.
+        self.flaky = {8: 0, 7: fh.GH_LOG_TRIES}
+        with self.assertRaises(RuntimeError):
+            fh.probe_gh_run("r", "w.yml", 36, log_grep=r"Sent family brief:")
 
     def test_log_grep_earlier_rescue_is_bounded_and_honours_no_rescue(self):
         self.runs = [self.run_(8, 1), self.run_(7, 40)]

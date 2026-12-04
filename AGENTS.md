@@ -150,7 +150,8 @@ run):
 ("across N regions"), not that a count was nonzero, or a quiet day false-alarms.
 When the newest run lacks the markers, `gh_run` checks earlier same-window runs; an
 earlier log it cannot FETCH must raise (infra retry), never count as "missing" — a
-502 on the run that did the work turned ynab-budget-brief red on 3 Dec 2026.
+502 on the run that did the work turned ynab-budget-brief red on 3 Dec 2026. Fetch
+run logs through `_gh_run_log()` (retries): Watch's re-probe tries a row only once.
 
 | Token | Expands to | Use when |
 |---|---|---|
