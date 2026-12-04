@@ -138,6 +138,18 @@ class TestRosterGuards(unittest.TestCase):
         line = echo.group(1).replace("$rc", "0").replace("$erc", "0")
         self.assertRegex(line, self._row("rubber-band (weekday")["log_grep"][-1])
 
+    def test_algos_row_matches_the_sites_freshness_parts(self):
+        # 4 Dec: algos cut its catalysts part (3d1ad4e); the row still expected it and went red.
+        # Reads the site's own PARTS list; fails loudly if either side drifts.
+        import os, re
+        js = os.path.expanduser("~/PycharmProjects/algos/app/api/freshness/route.js")
+        if not os.path.exists(js):
+            self.skipTest("algos not on this machine")
+        m = re.search(r"^const PARTS = \[([^\]]*)\];", open(js).read(), re.M)
+        self.assertIsNotNone(m, "algos freshness route no longer has 'const PARTS = [...]'")
+        parts = re.findall(r"'([^']+)'", m.group(1))
+        self.assertEqual(sorted(self._row("algos (screen serves")["expect_items"]), sorted(parts))
+
     def test_openrouter_spend_watch_row_reads_the_outcome_line(self):
         # 2026-10-10: Jalal asked for a ping when OpenRouter spends more than $1 in a day.
         import re
