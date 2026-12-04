@@ -422,6 +422,26 @@ class GhRun(_Patched):
         self.assertTrue(ok)
         self.assertIn("earlier same-window run", d)
 
+    def test_log_grep_unfetchable_earlier_run_raises_not_red(self):
+        # ynab-budget-brief 3 Dec 2026: the 15:12 schedule backstop skipped as a
+        # duplicate (no markers); the 12:00 dispatch run that sent the brief had
+        # them, but its log 502'd -> row went red. An unfetchable sibling log must
+        # take the infra-retry path, then rescue once the log comes back.
+        self.runs = [self.run_(8, 1, event="schedule"),
+                     self.run_(7, 4, event="workflow_dispatch")]
+        self.logs[8] = "Brief already sent today (1 successful run(s)) — skipping duplicate.\n"
+        pats = [r"Sent eating-out brief:", r"Sent family brief:"]
+        with self.assertRaises(RuntimeError):     # no self.logs[7] -> rc 1 (the 502)
+            fh.probe_gh_run("r", "w.yml", 36, log_grep=pats, expect_event="workflow_dispatch")
+        self.logs[7] = "Sent eating-out brief:\nSent family brief:\n"
+        ok, d = fh.probe_gh_run("r", "w.yml", 36, log_grep=pats, expect_event="workflow_dispatch")
+        self.assertTrue(ok, d)
+        self.assertIn("earlier same-window run", d)
+        # Tripwire: every log fetched and none has the markers -> still red.
+        self.logs[7] = "Sent eating-out brief:\n"
+        self.assertFalse(fh.probe_gh_run("r", "w.yml", 36, log_grep=pats,
+                                         expect_event="workflow_dispatch")[0])
+
     def test_log_grep_earlier_rescue_is_bounded_and_honours_no_rescue(self):
         self.runs = [self.run_(8, 1), self.run_(7, 40)]
         self.logs[8], self.logs[7] = "noop\n", "MARKER\n"

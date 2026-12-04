@@ -148,6 +148,9 @@ run):
 
 `log_grep` is one regex or a list; **ALL** must match. Assert that the pipeline RAN
 ("across N regions"), not that a count was nonzero, or a quiet day false-alarms.
+When the newest run lacks the markers, `gh_run` checks earlier same-window runs; an
+earlier log it cannot FETCH must raise (infra retry), never count as "missing" — a
+502 on the run that did the work turned ynab-budget-brief red on 3 Dec 2026.
 
 | Token | Expands to | Use when |
 |---|---|---|

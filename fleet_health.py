@@ -618,6 +618,7 @@ def probe_gh_run(repo, workflow, max_age_h, log_grep=None, expect_event=None,
         # its own log lacks the marker, and a sibling run supplies it. hedgelab
         # DEPENDS on this fallback (duplicate guard, see its row) and so does not
         # set no_rescue; dashboard-history's AM/PM runs are distinct and does.
+        unfetched = None
         for cand in ([] if no_rescue else runs[1:]):
             if cand.get("status") != "completed" or cand.get("conclusion") != "success":
                 continue
@@ -629,12 +630,21 @@ def probe_gh_run(repo, workflow, max_age_h, log_grep=None, expect_event=None,
                  f"{GH_USER}/{repo}", "--log"],
                 capture_output=True, text=True, timeout=120)
             if clp.returncode != 0 or not clp.stdout.strip():
-                continue  # an older run's log being unfetchable isn't infra trouble worth raising for
+                # 3 Dec 2026 (ynab-budget-brief): the run that DID the work 502'd here
+                # and the row went red. Keep looking; if nothing rescues, raise below
+                # so PROBE_ATTEMPTS retries instead of calling an unread log "missing".
+                unfetched = unfetched or (cand["databaseId"], clp.returncode,
+                                          (clp.stderr or "").strip()[:120] or "empty log")
+                continue
             cand_missing = [pat for pat in patterns if not re.search(pat, clp.stdout)]
             if not cand_missing:
                 cand_url = f"https://github.com/{GH_USER}/{repo}/actions/runs/{cand['databaseId']}"
                 return True, (f"success {age:.0f}h ago, data confirmed in earlier "
                               f"same-window run: {cand_url}")
+        if unfetched:
+            rid, rc, err = unfetched
+            raise RuntimeError(f"newest run lacks the marker and earlier same-window run "
+                               f"{rid}'s log could not be fetched (rc={rc}): {err}")
         return False, (f"run green but data marker missing "
                        f"({', '.join(repr(m) for m in missing)})"
                        f"\nrun: {run_url}")
