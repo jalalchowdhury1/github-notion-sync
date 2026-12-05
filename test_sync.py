@@ -111,5 +111,37 @@ class HubCheck(unittest.TestCase):
             self.assertIn(word, text)
 
 
+class NotionRateLimit(unittest.TestCase):
+    """4 Dec 2026: Notion said 429 retry_after 11; we waited 1 s + 2 s and crashed the sync."""
+
+    def test_429_waits_the_retry_after_notion_asks_for_then_succeeds(self):
+        import io
+        from email.message import Message
+        from unittest import mock
+        from urllib import error as uerr
+
+        hdrs = Message(); hdrs["Retry-After"] = "11"
+        calls = {"n": 0}
+
+        class Ok:
+            status = 200
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def read(self): return b'{"ok": true}'
+
+        def fake_urlopen(req, timeout=30):
+            calls["n"] += 1
+            if calls["n"] <= 3:
+                raise uerr.HTTPError(req.full_url, 429, "rate", hdrs, io.BytesIO(b'{"retry_after":"11"}'))
+            return Ok()
+
+        with mock.patch.object(sync.request, "urlopen", fake_urlopen), \
+             mock.patch.object(sync.time, "sleep") as slept:
+            status, body = sync.http("PATCH", "https://api.notion.com/v1/pages/x", {}, {"a": 1})
+        self.assertEqual((status, body), (200, {"ok": True}), "three 429s in a row must not end the sync")
+        self.assertEqual([c.args[0] for c in slept.call_args_list], [11.0, 11.0, 11.0],
+                         "429 must wait Notion's Retry-After, not 1-2 s")
+
+
 if __name__ == "__main__":
     unittest.main()

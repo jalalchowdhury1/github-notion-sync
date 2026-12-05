@@ -66,7 +66,7 @@ def http(
     url: str,
     headers: dict[str, str],
     body: dict[str, Any] | None = None,
-    retries: int = 3,
+    retries: int = 5,
 ) -> tuple[int, dict[str, Any]]:
     data = json.dumps(body).encode() if body is not None else None
     req = request.Request(url, data=data, method=method, headers=headers)
@@ -81,7 +81,14 @@ def http(
         except error.HTTPError as e:
             payload = e.read().decode("utf-8", errors="replace")
             if e.code in (429, 502, 503, 504) and attempt < retries - 1:
-                time.sleep(2 ** attempt)
+                # Notion's 429 says how long to wait (Retry-After, e.g. 11 s); 1-2 s gave up (4 Dec)
+                wait = 2 ** attempt
+                if e.code == 429:
+                    try:
+                        wait = min(float(e.headers.get("Retry-After") or 12), 60)
+                    except ValueError:
+                        wait = 12
+                time.sleep(wait)
                 continue
             if e.code != 404:
                 print(f"HTTP {e.code} on {method} {url}: {payload}", file=sys.stderr)
@@ -663,6 +670,7 @@ def main() -> int:
             del props["Description"]
         else:
             props = build_props(repo, stack, runtimes, status, make_description(repo, stack, anthropic_key))
+        time.sleep(0.35)  # Notion allows ~3 requests/s; pace writes so a burst never hits 429
         action = upsert_page(notion_token, database_id, existing, repo, props)
         if action == "created":
             created += 1

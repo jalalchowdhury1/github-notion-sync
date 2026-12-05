@@ -30,6 +30,9 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Unit tests (incl. the Notion 429 replay)
+        run: python -m unittest test_sync
+
       - name: Run sync
         env:
           GH_PAT: ${{ secrets.GH_PAT }}

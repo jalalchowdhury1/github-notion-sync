@@ -438,8 +438,10 @@ returned quietly (no stderr noise).
 - `test_probes.py` — one test per return branch of every other probe (local HTTP
   server + faked `gh`/`aws`/`launchctl`/`node`/Chrome), `run_checks` retries,
   `_telegram_send` routing, date tokens, the notion_health card window.
-- `test_sync.py` — `compute_status`'s Active/Stale/Archived labelling. The
-  network-touching sync paths are still untested.
+- `test_sync.py` — `compute_status`'s Active/Stale/Archived labelling, plus the
+  Notion 429 replay: `http()` must wait Notion's `Retry-After` (4 Dec 2026: it waited
+  1 s + 2 s against "retry_after 11" and crashed the sync). `sync.yml` runs it first.
+  Keep the 0.35 s pause between Notion writes (~3 req/s limit).
 
 ### Local run
 ```sh
