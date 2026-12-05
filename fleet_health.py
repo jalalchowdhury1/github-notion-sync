@@ -3085,6 +3085,8 @@ FLEET = [
     # in the week, so a trailing "not now" (hours / lane job / lock) or FAILED is red. OK lands ~11:00;
     # Sun 09:40 -> next Sun 06:30 = 165 h (+1 h DST) -> 170; a missed Sunday is red Monday 05:00 (187 h).
     # grace: a Sunday 12:00 off-hours check may land mid-build (~80 min), not a red.
+    # 5 Dec 2026: launchd runs it DAILY (DAILY=1); Mon–Sat it is the tree watch, which writes NO log line unless a live tree
+    # changed (then that day is a full refresh and ends on the same OK line), so the 170 h rule still reads the Sunday run.
     {"name": "pack-refresh (weekly Wayback price pack, Mac)", "feeds_screen": True,
      "screen_repo": "wayback-backtester", "repo": None,
      "probe": "log_tail", "path": "~/Library/Logs/pack-refresh.log",
@@ -3096,7 +3098,7 @@ FLEET = [
                   "ok": {"OK": "[2026-11-14 19:20:25] pack refresh OK: 2089ac \u2192 3b06cc, prices to 2026-11-13, live stamp 2026-11-14-a82c2206",
                          "no new day": "[2026-11-15 09:41:02] pack refresh: no new day, nothing to do",
                          "the pack is unchanged": "[2026-11-15 09:41:30] pack refresh: the pack is unchanged (3b06cc), nothing to do"},
-                  "not_ok": ["FAILED", "not now", "start", "store", "site audit", "dry run", "put back", "tree sync"]}},
+                  "not_ok": ["FAILED", "not now", "start", "store", "site audit", "dry run", "put back", "tree sync", "tree watch"]}},
     # centred-publish (15 Nov 2026): ~/.local/bin/centred-publish.py, run by wayback-lane/run.sh at the end of
     # the nightly 21:00 lane, publishes the Centred feeds (the dashboard's /api/centred = its screen side, the
     # financial-dashboard row's `centred` item). One line per run: OK (an alert NOT delivered is retried next
