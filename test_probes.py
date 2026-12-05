@@ -1431,6 +1431,21 @@ class PackRefreshRows(unittest.TestCase):
             os.remove(os.path.join(d, "build", "check_main.py"))
             self.assertFalse(fh.probe_wayback_main(**dict(row, repo_dir=d))[0])
 
+    def test_wayback_drift_row_reds_on_a_gap_or_an_old_file(self):
+        """5 Dec 2026: FAKE headline files. Within 1 point = green; over = red; a file over 9 days old = red; unreadable raises."""
+        row = self.row("wayback-drift")
+        today = datetime.date.today()
+        def head(composer, engine, built=today):
+            return lambda u: json.dumps({"built": built.isoformat(), "since": {"days": 12, "composer": composer, "engine": engine}}).encode()
+        ok, line = fh.probe_wayback_drift(**dict(row, _get=head(2.4, 1.9)))
+        self.assertTrue(ok); self.assertIn("gap 0.5 pts", line)
+        ok, line = fh.probe_wayback_drift(**dict(row, _get=head(2.4, 0.9)))
+        self.assertFalse(ok); self.assertIn("gap 1.5 pts", line)
+        ok, line = fh.probe_wayback_drift(**dict(row, _get=head(2.4, 2.4, today - datetime.timedelta(days=10))))
+        self.assertFalse(ok); self.assertIn("10 days old", line)
+        with self.assertRaises(Exception):
+            fh.probe_wayback_drift(**dict(row, _get=lambda u: b"<html>not json"))
+
     def test_centred_publish_ok_green_failed_red(self):
         row = self.row("centred-publish (")
         ok_line = row["outcomes"]["ok"]["OK"]

@@ -1036,6 +1036,23 @@ def probe_wayback_main(repo_dir, **_):
     raise RuntimeError(f"check_main.py could not check: {line}")   # infra retry
 
 
+def probe_wayback_drift(url, limit_pts=1.0, max_age_days=9, _get=None, **_):
+    """wayback-drift (5 Dec 2026): the backtester's engine and Composer's own record of the SAME live days must agree. Reads the
+    live site's /data/headline.json (build/headline.py: lifted from the site's own audit by the Sunday refresh, percent only) and
+    reds when the two since-live returns sit more than limit_pts apart, or when the file is older than max_age_days (the refresh
+    stopped writing it). A gap means the engine no longer plays what Composer trades: a tree, price or timing difference to find,
+    never a reason to touch a live algo."""
+    raw = (_get or (lambda u: urllib.request.urlopen(u, timeout=20).read()))(url)
+    j = json.loads(raw)
+    age = (datetime.date.today() - datetime.date.fromisoformat(j["built"])).days
+    if age > max_age_days:
+        return False, f"backtester headline is {age} days old (built {j['built']}): the Sunday refresh did not write it"
+    s = j["since"]
+    gap = abs(s["composer"] - s["engine"])
+    return gap <= limit_pts, (f"since live, {s['days']} days: Composer {s['composer']:+.1f}% v the engine {s['engine']:+.1f}% "
+                              f"(gap {gap:.1f} pts, limit {limit_pts:g})")
+
+
 def probe_one_clock_lambda(log_group="/aws/lambda/gh-dispatcher",
                            ping_window_min=75, min_pings=2,
                            dispatch_window_h=26, min_dispatches=3, **_):
@@ -1807,7 +1824,8 @@ PROBE_FNS = {"web_fresh": probe_web_fresh, "web_200": probe_web_200,
              "pending_stamp": probe_pending_stamp,
              "unpushed_work": probe_unpushed_work,
              "log_block": probe_log_block,
-             "wayback_main": probe_wayback_main}
+             "wayback_main": probe_wayback_main,
+             "wayback_drift": probe_wayback_drift}
 
 # ── the fleet roster ────────────────────────────────────────────────────────
 # repo: GitHub repo name for the Notion row (None = not a repo, Telegram-only).
@@ -3135,6 +3153,10 @@ FLEET = [
     # stamps the Notion row.
     {"name": "wayback-main", "repo": None, "probe": "wayback_main",
      "repo_dir": "~/PycharmProjects/wayback-backtester"},
+    # wayback-drift (5 Dec 2026): Composer's own since-live return v the backtester engine's, same days (headline.json, weekly).
+    # Red = they sit over 1 point apart, or the file is over 9 days old. quiet_red: a to-do for the engine, never an outage.
+    {"name": "wayback-drift", "repo": None, "probe": "wayback_drift", "quiet_red": True,
+     "url": "https://wayback-backtester.vercel.app/data/headline.json"},
     # checker drift (16 Oct 2026): reads each job's SOURCE for outcome words its
     # log_tail row never classified (see _outcome_drift). quiet_red: a stale checker
     # is a to-do for the checker, not an outage -- morning card only, never a buzz.
