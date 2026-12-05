@@ -2455,7 +2455,9 @@ FLEET = [
     # nuts-sooty, NOT nuts.vercel.app — that is an unrelated old app that would
     # serve a cheerful 200 forever (see reference-nuts-algo).
     {"name": "NUTS (visualizer site)", "repo": None,
-     "probe": "web_200", "url": "https://nuts-sooty.vercel.app",
+     # 5 Dec 2026: the site's "/" redirects to the Algos Signal room; ?old=1 is the old site itself (this row still
+     # watches that it loads: it stays up until Jalal says delete it)
+     "probe": "web_200", "url": "https://nuts-sooty.vercel.app/?old=1",
      "weak_ok": "site only; the SIGNAL is graded by the nuts probe row"},
     # nuts-radar's risk is not uptime, it is a stale copy of NUTS's tree shape
     # silently reporting the wrong consequences — so this runs the repo's own
