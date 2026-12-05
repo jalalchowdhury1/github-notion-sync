@@ -104,7 +104,7 @@ zero rows.
 `run_checks` retries it 3× with 20 s pauses. A returned `False` is real signal and is
 never retried.
 
-### 1.2 Probe reference (23 types, `PROBE_FNS`)
+### 1.2 Probe reference (24 types, `PROBE_FNS`)
 
 Contract: `fn(**row) -> (ok, detail)`; raise only for infra trouble.
 
@@ -138,6 +138,7 @@ run):
 | `one_clock_lambda` | EventBridge → gh-dispatcher is alive: pings, dispatches, no unrecovered error (a ping URL answering 5xx is the target's row, not this one; 26 Oct) | windows/minimums |
 | `nuts` | NUTS signal payload: unit test, downloads, price freshness, eval freshness, holding | `url` |
 | `nuts_radar` | radar site 200 + repo's `selfcheck.js` passes + catalysts fresh | `url`, `repo_dir`, `catalysts_url` |
+| `wayback_main` | the Main tree the live Wayback site ships (meta.json `treeHash.LIVE`) is the wayback-lane seat, i.e. his live Main (5 Dec 2026: Wayback played the pre-edit Main for 10 days). Runs the repo's own `build/check_main.py` (exit 0 green, 1 red with the fix: `build/refresh.sh`, else infra retry); hashes only, never a rule. Row `wayback-main` | `repo_dir` |
 | `freshness` | what the SCREEN serves reflects the newest input: the app's `GET /api/freshness` (contract v1, ages in hours only); red when an item's input is past `graceH` and the served copy is older, or `servedAgeH` > `maxAgeH`. The app reports, the probe judges | `url`, `expect_items` |
 | `pending_stamp` | a Mac drift checker's JSON stamp: red when the checker stopped (`checkedAt` > `max_check_age_h`) or a change sat unsynced past `pending_grace_h` (aoife calendar copy) | `path`, `max_check_age_h`, `pending_grace_h` |
 | `unpushed_work` | commits that exist only on this Mac (a red repo names its own fix, `→ git -C <path> push`, 21 Oct): each repo's CURRENT branch vs its upstream (or vs every remote when it has no upstream), red when one is older than `max_age_h`. Read-only, no fetch, never pushes. Side branches skipped; no-remote repos only counted. Row has `quiet_red: True`. Red → `run_health.sh` runs `~/.local/bin/unpushed-autofix`: one silent `Fix unpushed` session (Opus medium) pushes what is safe, ignores no-push repos, leaves the rest in `~/.claude/work-state/OPEN.md`; same repo not re-handed for 20 h (21 Oct) | `roots`, `max_age_h`, `ignore` ({dir: why}) |

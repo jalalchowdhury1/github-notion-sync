@@ -1412,6 +1412,25 @@ class PackRefreshRows(unittest.TestCase):
                      "[2026-11-22 10:50:00] pack refresh FAILED: git push"):
             self.assertFalse(self.tail(f"{ok_line}\n{last}\n")[0], last)
 
+    def test_wayback_main_row_reads_check_main(self):
+        """5 Dec 2026: the repo's check_main.py decides; exit 1 = red with its line, exit 2 = infra (raises, retried)."""
+        row = self.row("wayback-main")
+        self.assertEqual(row["name"], "wayback-main")
+        run = fh.subprocess.run
+        self.addCleanup(setattr, fh.subprocess, "run", run)
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "build").mkdir(); Path(d, "build", "check_main.py").write_text("# fake")
+            green = "Wayback ships live Main: 9d90b227 = the lane seat (pack built 2026-12-05)"
+            red = "live Main changed; run build/refresh.sh in wayback-backtester (it ships 9d90b227, the lane seat is c9459b8b)"
+            for rc, out, want in ((0, green, True), (1, red, False)):
+                fh.subprocess.run = lambda cmd, *a, **k: _proc(rc, out + "\n")
+                self.assertEqual(fh.probe_wayback_main(**dict(row, repo_dir=d)), (want, out))
+            fh.subprocess.run = lambda cmd, *a, **k: _proc(2, "could not check: URLError: timed out\n")
+            with self.assertRaises(RuntimeError):
+                fh.probe_wayback_main(**dict(row, repo_dir=d))
+            os.remove(os.path.join(d, "build", "check_main.py"))
+            self.assertFalse(fh.probe_wayback_main(**dict(row, repo_dir=d))[0])
+
     def test_centred_publish_ok_green_failed_red(self):
         row = self.row("centred-publish (")
         ok_line = row["outcomes"]["ok"]["OK"]

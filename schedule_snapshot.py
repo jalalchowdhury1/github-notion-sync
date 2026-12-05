@@ -178,7 +178,7 @@ CATALOG = {
         "title": "Wayback price pack refresh — weekly",
         "what": "Sundays 09:40: ~/PycharmProjects/wayback-backtester/build/refresh.sh adds new Yahoo closes to the research price pack, rebuilds the curves (~70 min), gates the staged pack, swaps it in, commits + pushes (= the Vercel deploy) and waits for the live site to serve the new stamp.",
         "logs": "~/Library/Logs/pack-refresh.log",
-        "notes": "Added 2026-11-14. Never runs 19:00–07:00 or while a lane / night-shift job runs (logs 'not now', no retry that week). A failure puts the old pack back and pings Watch. Fleet rows: 'pack-refresh' (last log line) + 'wayback-backtester (live price pack fresh)' (live cal.json ends within 11 days)."},
+        "notes": "Added 2026-11-14. Never runs 19:00–07:00 or while a lane / night-shift job runs (logs 'not now', no retry that week). A failure puts the old pack back and pings Watch. Fleet rows: 'pack-refresh' (last log line) + 'wayback-backtester (live price pack fresh)' (live cal.json ends within 11 days) + 'wayback-main' (the shipped Main tree = the lane seat; 5 Dec: a changed seat is copied in before the build)."},
 }
 
 # Cron lines matched by substring → catalog entry (+ forced Frequency label).

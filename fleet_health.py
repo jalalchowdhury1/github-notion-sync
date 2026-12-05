@@ -1020,6 +1020,22 @@ def probe_nuts_radar(url, repo_dir, catalysts_url=None, max_cat_age_h=27, **_):
     return True, f"tree shape matches NUTS · book {book} · {cat}"
 
 
+def probe_wayback_main(repo_dir, **_):
+    """wayback-main (5 Dec 2026): Wayback played the pre-24-Nov Main for 10 days after his hand edit. Runs the repo's OWN
+    checker, build/check_main.py: the Main tree the live site ships (meta.json treeHash.LIVE) v the wayback-lane seat, which
+    follows his live Main (both nightshift tree.trade_hash). Like nuts_radar, a second copy of the hash here would be one more
+    thing to drift. Exit 0 = green, 1 = red (its one line names the fix: run build/refresh.sh), anything else = infra, retried.
+    The script prints hashes only, never a rule of his tree."""
+    script = os.path.join(os.path.expanduser(repo_dir), "build", "check_main.py")
+    if not os.path.exists(script):
+        return False, f"check_main.py missing at {script}"
+    p = subprocess.run(["/usr/bin/python3", script], capture_output=True, text=True, timeout=120)
+    line = (p.stdout.strip().splitlines() or [(p.stderr or "").strip()[-200:]])[-1]
+    if p.returncode in (0, 1):
+        return p.returncode == 0, line
+    raise RuntimeError(f"check_main.py could not check: {line}")   # infra retry
+
+
 def probe_one_clock_lambda(log_group="/aws/lambda/gh-dispatcher",
                            ping_window_min=75, min_pings=2,
                            dispatch_window_h=26, min_dispatches=3, **_):
@@ -1790,7 +1806,8 @@ PROBE_FNS = {"web_fresh": probe_web_fresh, "web_200": probe_web_200,
              "freshness": probe_freshness,
              "pending_stamp": probe_pending_stamp,
              "unpushed_work": probe_unpushed_work,
-             "log_block": probe_log_block}
+             "log_block": probe_log_block,
+             "wayback_main": probe_wayback_main}
 
 # ── the fleet roster ────────────────────────────────────────────────────────
 # repo: GitHub repo name for the Notion row (None = not a repo, Telegram-only).
@@ -3079,7 +3096,7 @@ FLEET = [
                   "ok": {"OK": "[2026-11-14 19:20:25] pack refresh OK: 2089ac \u2192 3b06cc, prices to 2026-11-13, live stamp 2026-11-14-a82c2206",
                          "no new day": "[2026-11-15 09:41:02] pack refresh: no new day, nothing to do",
                          "the pack is unchanged": "[2026-11-15 09:41:30] pack refresh: the pack is unchanged (3b06cc), nothing to do"},
-                  "not_ok": ["FAILED", "not now", "start", "store", "site audit", "dry run", "put back"]}},
+                  "not_ok": ["FAILED", "not now", "start", "store", "site audit", "dry run", "put back", "tree sync"]}},
     # centred-publish (15 Nov 2026): ~/.local/bin/centred-publish.py, run by wayback-lane/run.sh at the end of
     # the nightly 21:00 lane, publishes the Centred feeds (the dashboard's /api/centred = its screen side, the
     # financial-dashboard row's `centred` item). One line per run: OK (an alert NOT delivered is retried next
@@ -3107,6 +3124,13 @@ FLEET = [
     {"name": "wayback-backtester (live price pack fresh)", "screen_side": True, "repo": "wayback-backtester",
      "probe": "web_fresh", "url": "https://wayback-backtester.vercel.app/data/cal.json",
      "json_key": "[-1]", "max_age_h": 264},
+    # wayback-main (5 Dec 2026): Wayback played the pre-24-Nov Main for 10 days. Green = the Main tree the live site ships
+    # (meta.json treeHash.LIVE) is the wayback-lane seat (follows his live Main at the 21:00 lane after a hand edit). Red detail
+    # = "live Main changed; run build/refresh.sh in wayback-backtester": that run copies the seat in (slimmer/sync_trees.py),
+    # rebuilds, gates and ships even with no new price day (daytime only, 07:00-19:00). repo None: the cal.json row above
+    # stamps the Notion row.
+    {"name": "wayback-main", "repo": None, "probe": "wayback_main",
+     "repo_dir": "~/PycharmProjects/wayback-backtester"},
     # checker drift (16 Oct 2026): reads each job's SOURCE for outcome words its
     # log_tail row never classified (see _outcome_drift). quiet_red: a stale checker
     # is a to-do for the checker, not an outage -- morning card only, never a buzz.
