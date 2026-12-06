@@ -2602,7 +2602,9 @@ FLEET = [
     # Red when the screen serves a copy past its feed's own cadence. Ages only; the site itself is private.
     {"name": "algos (screen serves fresh algo feeds)", "repo": "algos",
      "probe": "freshness", "url": "https://algos-jalal.vercel.app/api/freshness",
-     "expect_items": ["split", "centred", "own", "lane", "health"]},
+     # headline (6 Dec 2026): its since-live line, which wayback-backtester build/refresh.sh adds a close to each morning
+     # (09:40, Mon–Sat). Graded by the close it reaches (22 h after a close), so a silently missed morning reds here.
+     "expect_items": ["split", "centred", "own", "lane", "health", "headline"]},
     # tesla-watch (2026-10-10): Mac launchd com.jalal.tesla-watch 08:10/13:10/19:10 ET opens a real
     # Chrome (Akamai blocks headless) on tesla.com -> public/data/latest.json -> git push -> Vercel.
     # Writer row: the run line only counts when Tesla was read, every formula check matched
