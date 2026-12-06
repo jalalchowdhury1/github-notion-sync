@@ -839,7 +839,8 @@ def _unauth_post_status(url):
         return e.code
 
 
-def probe_nuts(url, max_data_age_d=5, max_eval_age_h=96, **_):
+def probe_nuts(url, max_data_age_d=5, max_eval_age_h=96, max_closes_age_d=7,
+               tape_since="2026-12-08", read344_since="2026-12-10", **_):
     """NUTS /evaluate — the SIGNAL behind trading-algorithm- and voices-bot /nuts.
 
     Why this probe has to exist (added 2026-08-25): trading-algorithm- reads this
@@ -884,6 +885,24 @@ def probe_nuts(url, max_data_age_d=5, max_eval_age_h=96, **_):
     it, while assertions 1 and 2 are time-independent and catch the genuinely
     dangerous silent-corruption cases on the very first run.
 
+    THE RECORD (added 2026-12-06, red team round 2). The Algos page draws its
+    scorecard, timeline and tape from three things only a SCHEDULED compute
+    writes; a plain GET never does. So a dead schedule leaves a fresh-looking
+    answer (assertion 4 passes: any visitor's GET re-evaluates) on a frozen
+    record, and the page shows it as a quiet day. Three more assertions:
+      5. closes — the newest row's day. A day's row is added by the first
+         compute of a LATER day (EventBridge, MON-FRI), so at a 5 AM check the
+         newest row is 4.2 d old on a normal Monday and 5.2 d after a Monday
+         holiday. 7 d clears that.
+      6. tape.date — the last session that recorded a read (same 4.2 d worst
+         case as prices, so it shares max_data_age_d). No tape existed before
+         the first session after launch: graded from `tape_since`.
+      7. at_344 — the 3:44 PM ET read Composer's trade is judged against. The
+         cloud schedule cannot make it (claude-ops has no events:* rights); the
+         Mac job com.jalal.nuts-compute-344 does. One of the last 3 rows must
+         carry it: a 1 PM early close has none by design, and one miss is not
+         an outage. Rows lag a session, so this starts at `read344_since`.
+
     Deliberately NOT graded: final_result's VALUE. Which ticker NUTS holds is a
     trading decision, not a health fact — trading-algorithm- owns alerting on
     that. This only asserts the field is populated at all.
@@ -926,9 +945,35 @@ def probe_nuts(url, max_data_age_d=5, max_eval_age_h=96, **_):
     if not holding:
         return False, f"final_result empty (final_source={data.get('final_source')!r})"
 
+    today = datetime.date.today().isoformat()
+    closes = sorted((c for c in (data.get("closes") or [])
+                     if isinstance(c, dict) and c.get("d")), key=lambda c: c["d"])
+    if not closes:
+        return False, "no closes record in payload (the Algos scorecard and timeline read it)"
+    last_close = closes[-1]["d"]
+    closes_age_d = _age_hours(_parse_stamp(last_close).timestamp()) / 24
+    if closes_age_d > max_closes_age_d:
+        return False, (f"closes record stalled: newest row {last_close} "
+                       f"({closes_age_d:.1f}d, limit {max_closes_age_d}d)")
+
+    tape = data.get("tape")
+    tape_date = tape.get("date") if isinstance(tape, dict) else None
+    if today >= tape_since:
+        if not tape_date:
+            return False, "no tape: no scheduled read was ever recorded"
+        tape_age_d = _age_hours(_parse_stamp(tape_date).timestamp()) / 24
+        if tape_age_d > max_data_age_d:
+            return False, (f"tape stalled: last session read {tape_date} "
+                           f"({tape_age_d:.1f}d, limit {max_data_age_d}d)")
+
+    if today >= read344_since and not any(c.get("at_344") for c in closes[-3:]):
+        return False, (f"no 3:44 PM read in the last 3 closes (to {last_close}): "
+                       "the Mac job com.jalal.nuts-compute-344 makes it")
+
     return True, (f"{holding} via {data.get('final_source')} · unit_test pass · "
                   f"prices {worst} ({data_age_d:.1f}d, {len(dates)} tickers) · "
-                  f"eval {eval_age_h:.0f}h old")
+                  f"eval {eval_age_h:.0f}h old · closes to {last_close} · "
+                  f"tape {tape_date or 'not started'}")
 
 
 def probe_nuts_radar(url, repo_dir, catalysts_url=None, max_cat_age_h=27, **_):

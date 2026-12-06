@@ -697,14 +697,55 @@ class Nuts(_Patched):
                 "data_quality": {"SPY": {"last_date": _local(24, "%Y-%m-%d")},
                                  "TQQQ": {"last_date": _local(24, "%Y-%m-%d")}},
                 "evaluated_at": _local(12, "%Y-%m-%d %H:%M"),
-                "final_result": "TQQQ", "final_source": "frontrunners"}
+                "final_result": "TQQQ", "final_source": "frontrunners",
+                "closes": [{"d": _local(24 * 4, "%Y-%m-%d"), "at_344": None},
+                           {"d": _local(24 * 3, "%Y-%m-%d"), "at_344": {"t": "15:44"}},
+                           {"d": _local(24 * 2, "%Y-%m-%d"), "at_344": None}],
+                "tape": {"date": _local(24, "%Y-%m-%d"), "reads": [{"t": "15:44"}]}}
 
-    def grade(self, payload):
+    def grade(self, payload, **kw):
         srv = _Server({"/evaluate": (200, json.dumps(payload), {})})
         try:
-            return fh.probe_nuts(srv.base + "/evaluate")
+            return fh.probe_nuts(srv.base + "/evaluate", **kw)
         finally:
             srv.close()
+
+    def test_the_record_is_graded(self):
+        on = {"tape_since": "2000-01-01", "read344_since": "2000-01-01"}
+        off = {"tape_since": "2999-01-01", "read344_since": "2999-01-01"}
+        ok, d = self.grade(self.good(), **on)
+        self.assertTrue(ok, d)
+        self.assertIn("closes to", d)
+        old = [{"d": _local(24 * 9, "%Y-%m-%d"), "at_344": {"t": "15:44"}}]
+        none344 = [{"d": _local(24 * n, "%Y-%m-%d"), "at_344": None} for n in (4, 3, 2)]
+        cases = [
+            ("closes", [], "no closes record"),
+            ("closes", None, "no closes record"),
+            ("closes", old, "closes record stalled"),
+            ("tape", {"date": None, "reads": []}, "no tape"),
+            ("tape", None, "no tape"),
+            ("tape", {"date": _local(24 * 8, "%Y-%m-%d"), "reads": []}, "tape stalled"),
+            ("closes", none344, "no 3:44 PM read"),
+        ]
+        for key, val, frag in cases:
+            p = self.good()
+            p[key] = val
+            ok, d = self.grade(p, **on)
+            self.assertFalse(ok, (key, val))
+            self.assertIn(frag, d, key)
+        # before their start days the tape and the 3:44 PM read are not graded; the closes record always is
+        for key, val in (("tape", {"date": None, "reads": []}), ("closes", none344)):
+            p = self.good()
+            p[key] = val
+            ok, d = self.grade(p, **off)
+            self.assertTrue(ok, (key, d))
+        p = self.good()
+        p["closes"] = []
+        self.assertFalse(self.grade(p, **off)[0])
+        # only the newest 3 rows count for the 3:44 PM read
+        p = self.good()
+        p["closes"] = [{"d": _local(24 * 6, "%Y-%m-%d"), "at_344": {"t": "15:44"}}] + none344
+        self.assertFalse(self.grade(p, **on)[0])
 
     def test_healthy_payload_green(self):
         ok, d = self.grade(self.good())
