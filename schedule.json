@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-05 05:01",
+ "updated": "2026-12-06 05:01",
  "jobs": [
   {
    "key": "com.jalal.aaii-macromicro",
@@ -593,11 +593,11 @@
   },
   {
    "key": "com.jalal.pack-refresh",
-   "title": "Wayback price pack refresh — weekly",
-   "when": "Sunday 9:40 AM",
-   "frequency": "Weekly",
+   "title": "Wayback price pack refresh — weekly, tree watch daily",
+   "when": "9:40 AM",
+   "frequency": "Daily",
    "mechanism": "launchd com.jalal.pack-refresh → ~/PycharmProjects/wayback-backtester/build/refresh.sh",
-   "what": "Sundays 09:40: ~/PycharmProjects/wayback-backtester/build/refresh.sh adds new Yahoo closes to the research price pack, rebuilds the curves (~70 min), gates the staged pack, swaps it in, commits + pushes (= the Vercel deploy) and waits for the live site to serve the new stamp.",
+   "what": "Daily 09:40 (env DAILY=1). Mon–Sat = the tree watch: a few seconds, silent, unless his live Main / Opposite 3 changed, then that day runs the full refresh. Sundays: ~/PycharmProjects/wayback-backtester/build/refresh.sh adds new Yahoo closes to the research price pack, rebuilds the curves (~70 min), gates the staged pack, swaps it in, commits + pushes (= the Vercel deploy) and waits for the live site to serve the new stamp.",
    "logs": "~/Library/Logs/pack-refresh.log",
    "notes": "Added 2026-11-14. Never runs 19:00–07:00 or while a lane / night-shift job runs (logs 'not now', no retry that week). A failure puts the old pack back and pings Watch. Fleet rows: 'pack-refresh' (last log line) + 'wayback-backtester (live price pack fresh)' (live cal.json ends within 11 days) + 'wayback-main' (the shipped Main tree = the lane seat; 5 Dec: a changed seat is copied in before the build)."
   },
