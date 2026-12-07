@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-06 05:01",
+ "updated": "2026-12-07 05:01",
  "jobs": [
   {
    "key": "com.jalal.aaii-macromicro",
@@ -829,6 +829,16 @@
    "mechanism": "launchd com.jalal.x-deals → ~/concierge/deals/x_deals.py",
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
    "logs": "~/Library/Logs/x-deals.out.log",
+   "notes": ""
+  },
+  {
+   "key": "com.jalal.xoom-reply-reminder",
+   "title": "com.jalal.xoom-reply-reminder",
+   "when": "10:00 AM",
+   "frequency": "Daily",
+   "mechanism": "launchd com.jalal.xoom-reply-reminder → ~/.local/bin/xoom-reply-reminder.sh",
+   "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
+   "logs": "~/Library/Logs/xoom-reply-reminder.log",
    "notes": ""
   },
   {
