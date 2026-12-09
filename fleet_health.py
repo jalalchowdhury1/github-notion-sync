@@ -2649,7 +2649,8 @@ FLEET = [
      "probe": "freshness", "url": "https://algos-jalal.vercel.app/api/freshness",
      # headline (6 Dec 2026): its since-live line, which wayback-backtester build/refresh.sh adds a close to each morning
      # (09:40, Mon–Sat). Graded by the close it reaches (22 h after a close), so a silently missed morning reds here.
-     "expect_items": ["split", "centred", "own", "lane", "health", "headline"]},
+     # main-match (9 Dec 2026): the Engine v Composer card, graded by the close it covers (due by the next weekday 06:45 + 3 h).
+     "expect_items": ["split", "centred", "own", "lane", "health", "headline", "main-match"]},
     # tesla-watch (2026-10-10): Mac launchd com.jalal.tesla-watch 08:10/13:10/19:10 ET opens a real
     # Chrome (Akamai blocks headless) on tesla.com -> public/data/latest.json -> git push -> Vercel.
     # Writer row: the run line only counts when Tesla was read, every formula check matched
@@ -3088,11 +3089,11 @@ FLEET = [
                  "home, so it cannot prove a home fix; a real run (03:35-21:00 only) can ring him on a new trip."},
     # main-match (9 Dec 2026): weekdays 06:45, after own-watch. Our engine v Composer on live Main over the last 120 closes, tie
     # memory, causes; the public feed goes to the Split gist and the locked envelope to the Tranche gist, and the 'ok' line is
-    # printed only after both were written. No screen shows it yet (the algos card is its Phase 2: then mark this row
-    # feeds_screen with screen_repo "algos" and add its item to the algos freshness row). Worst healthy gap: Friday 06:45 ->
+    # printed only after both were written. The algos "Engine v Composer" card shows it (Phase 2, 9 Dec): graded on the screen
+    # by the algos freshness row's "main-match" item. Worst healthy gap: Friday 06:45 ->
     # Monday 06:45 = 72 h, + a slow own-watch wait and DST = 76 h. Other last lines: `failed: ...`, `numbers old: last close
     # DATE` (Composer 3+ trading days behind), `engine behind: price pack ends DATE` (the night shift's pack lacks the close).
-    {"name": "main-match (weekday engine v Composer on Main)", "repo": None,
+    {"name": "main-match (weekday engine v Composer on Main)", "feeds_screen": True, "screen_repo": "algos", "repo": None,
      "probe": "log_tail", "path": "~/Library/Logs/main-match.log",
      "last_line": r"^ok \d{4}-\d\d-\d\d · raw \d+/\d+ · memory \d+/\d+ · (same today|different today \((tie|knock-on|unexplained)\))$",
      "max_age_h": 76,
