@@ -3086,6 +3086,23 @@ FLEET = [
                  "~/.config/own-watch/archive or trees not writable). 'a runner tree changed' = restore with git -C ~/concierge "
                  "checkout notes/own-watch-2026-11-28/trees; never edit FROZEN or a tree to make it pass. --dry writes to neither "
                  "home, so it cannot prove a home fix; a real run (03:35-21:00 only) can ring him on a new trip."},
+    # main-match (9 Dec 2026): weekdays 06:45, after own-watch. Our engine v Composer on live Main over the last 120 closes, tie
+    # memory, causes; the public feed goes to the Split gist and the locked envelope to the Tranche gist, and the 'ok' line is
+    # printed only after both were written. No screen shows it yet (the algos card is its Phase 2: then mark this row
+    # feeds_screen with screen_repo "algos" and add its item to the algos freshness row). Worst healthy gap: Friday 06:45 ->
+    # Monday 06:45 = 72 h, + a slow own-watch wait and DST = 76 h. Other last lines: `failed: ...`, `numbers old: last close
+    # DATE` (Composer 3+ trading days behind), `engine behind: price pack ends DATE` (the night shift's pack lacks the close).
+    {"name": "main-match (weekday engine v Composer on Main)", "repo": None,
+     "probe": "log_tail", "path": "~/Library/Logs/main-match.log",
+     "last_line": r"^ok \d{4}-\d\d-\d\d · raw \d+/\d+ · memory \d+/\d+ · (same today|different today \((tie|knock-on|unexplained)\))$",
+     "max_age_h": 76,
+     "fix_note": "script ~/.local/bin/main-match.py + main-match-engine.js (tests test_main_match.py beside them; spec "
+                 "~/concierge/notes/main-match-2026-12-09/SPEC.md). State ~/.local/state/main-match: never hand-edit memory.json. "
+                 "'engine failed' with 'patch anchor missing' above = wayback-backtester/public/engine.js changed the two lines "
+                 "main-match-engine.js swaps: update the anchors A1/A2 there to the new lines, never edit engine.js. 'engine behind' "
+                 "= the night shift's price pack lacks the last close (look at the nightshift log, not this job). 'numbers old' = "
+                 "Composer served an old close. Composer 401/403 = the key in composer-auto-research .env (tell him). 'gist edit "
+                 "failed' = gh login. A 'different today' line is NOT a failure: it is the answer."},
     # own-watch-drill (29 Nov 2026, his "do all 5"): Sunday 07:10, breaks own-watch one way at a time on a scratch copy
     # (Composer down -> backup engine, damaged state, changed runner tree, one home down, both down) and asks the site once
     # that it refuses a feed with a wrong key (the real key is proven by the daily job's own push). Sends nothing, never calls Composer. A failed drill ends `failed: <names>`.
