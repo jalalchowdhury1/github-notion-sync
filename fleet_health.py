@@ -3112,7 +3112,7 @@ FLEET = [
     # 15:44 = 96 h. The screen is graded by the algos freshness row's "main-match-344" item.
     {"name": "main-match-344 (Main's pick at 3:44 PM, before the trade)", "feeds_screen": True, "screen_repo": "algos", "repo": None,
      "probe": "log_tail", "path": "~/Library/Logs/main-match-344.log",
-     "last_line": r"^(ok \d{4}-\d\d-\d\d \d\d:\d\d · Composer (live bar|yesterday only) · engine read · ties today \d+|\S+ · no SPY trade today: market closed, nothing written)$",
+     "last_line": r"^(ok \d{4}-\d\d-\d\d \d\d:\d\d · Composer (live bar|yesterday only) · engine read · ties today \d+|\S+ · (no SPY trade today: market closed, |outside 15:30-16:00: )nothing written.*)$",
      "max_age_h": 98,
      "fix_note": "script ~/.local/bin/main-match-344.py (tests in test_main_match.py beside it, class At344; spec "
                  "~/concierge/notes/main-match-2026-12-09/SPEC.md phase 3). 'engine behind: price pack ends DATE' = the night shift's "
