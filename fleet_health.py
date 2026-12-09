@@ -2650,7 +2650,8 @@ FLEET = [
      # headline (6 Dec 2026): its since-live line, which wayback-backtester build/refresh.sh adds a close to each morning
      # (09:40, Mon–Sat). Graded by the close it reaches (22 h after a close), so a silently missed morning reds here.
      # main-match (9 Dec 2026): the Engine v Composer card, graded by the close it covers (due by the next weekday 06:45 + 3 h).
-     "expect_items": ["split", "centred", "own", "lane", "health", "headline", "main-match"]},
+     # main-match-344 (9 Dec 2026): the card's "3:44 PM · before the trade" block, graded by the market day it covers (due 16:04 ET).
+     "expect_items": ["split", "centred", "own", "lane", "health", "headline", "main-match", "main-match-344"]},
     # tesla-watch (2026-10-10): Mac launchd com.jalal.tesla-watch 08:10/13:10/19:10 ET opens a real
     # Chrome (Akamai blocks headless) on tesla.com -> public/data/latest.json -> git push -> Vercel.
     # Writer row: the run line only counts when Tesla was read, every formula check matched
@@ -3104,6 +3105,20 @@ FLEET = [
                  "= the night shift's price pack lacks the last close (look at the nightshift log, not this job). 'numbers old' = "
                  "Composer served an old close. Composer 401/403 = the key in composer-auto-research .env (tell him). 'gist edit "
                  "failed' = gh login. A 'different today' line is NOT a failure: it is the answer."},
+    # main-match-344 (9 Dec 2026, SPEC phase 3): market days 15:44 ET, Main's pick before Composer's ~3:50 trade: Composer's
+    # inline backtest (its pick only if it has a bar for today) + our engine on live Yahoo prices appended to the night shift's
+    # pack; public kinds to the Split gist, the locked why to the Tranche gist; 'ok' only after both were written. A market
+    # holiday ends 'no SPY trade today: market closed'. Worst healthy gap: Thursday 15:44 before a Friday holiday -> Monday
+    # 15:44 = 96 h. The screen is graded by the algos freshness row's "main-match-344" item.
+    {"name": "main-match-344 (Main's pick at 3:44 PM, before the trade)", "feeds_screen": True, "screen_repo": "algos", "repo": None,
+     "probe": "log_tail", "path": "~/Library/Logs/main-match-344.log",
+     "last_line": r"^(ok \d{4}-\d\d-\d\d \d\d:\d\d · Composer (live bar|yesterday only) · engine read · ties today \d+|\S+ · no SPY trade today: market closed, nothing written)$",
+     "max_age_h": 98,
+     "fix_note": "script ~/.local/bin/main-match-344.py (tests in test_main_match.py beside it, class At344; spec "
+                 "~/concierge/notes/main-match-2026-12-09/SPEC.md phase 3). 'engine behind: price pack ends DATE' = the night shift's "
+                 "pack lacks yesterday's close (look at the nightshift log); 'no live price for N funds' = Yahoo did not answer for "
+                 "them (keyless, like NUTS). Composer 401/403 = the key in composer-auto-research .env (tell him). 'gist edit failed' "
+                 "= gh login. A tie today is NOT a failure: it is the answer. Rerun by hand only before 16:00 ET for a true 3:44 read."},
     # own-watch-drill (29 Nov 2026, his "do all 5"): Sunday 07:10, breaks own-watch one way at a time on a scratch copy
     # (Composer down -> backup engine, damaged state, changed runner tree, one home down, both down) and asks the site once
     # that it refuses a feed with a wrong key (the real key is proven by the daily job's own push). Sends nothing, never calls Composer. A failed drill ends `failed: <names>`.
