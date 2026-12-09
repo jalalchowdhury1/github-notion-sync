@@ -577,6 +577,18 @@ class ParseStampTest(unittest.TestCase):
         self.assertLess(age, 0.1)
 
 
+@unittest.skipUnless(os.path.isdir(os.path.expanduser("~/Library/LaunchAgents")), "Mac only")
+class LogTailRowHasLogTest(unittest.TestCase):
+    """2026-12-09: main-match-344 got its log_tail row at 15:03, its first slot was
+    15:44, so Watch paged `log missing` in between. A new log_tail job is kickstarted
+    once at install, so its log exists before the row ships."""
+
+    def test_every_log_tail_row_has_its_log(self):
+        missing = [r["name"] for r in fh.FLEET if r.get("probe") == "log_tail"
+                   and "{" not in r["path"] and not os.path.exists(os.path.expanduser(r["path"]))]
+        self.assertEqual(missing, [], "log never written: run `launchctl kickstart gui/501/<label>` once at install")
+
+
 class RetiredLaunchdRowTest(unittest.TestCase):
     """2026-09-17: a launchd job is retired by `launchctl unload` + renaming
     its plist to `<label>.plist.retired`, never by deleting it. The roster

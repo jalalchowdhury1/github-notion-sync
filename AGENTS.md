@@ -240,6 +240,7 @@ uv run --no-project --with coverage -q python -m coverage run --include=fleet_he
 A new FLEET row must pass `lint_roster()` (test `test_real_roster_passes_the_lint`): a bare `file_mtime` row
 with no real success line or `weak_ok` makes every health run refuse to start (23 Nov: health.json froze 30 h).
 Prefer `log_tail` on the job's own success line over a stamp file. Run the tests before pushing a row.
+A new `log_tail` job: `launchctl kickstart gui/501/<label>` once at install, so its log exists before the row ships (9 Dec: main-match-344 paged `log missing` until its first slot; `LogTailRowHasLogTest` fails otherwise).
 
 **A side-effect-free live grade** sends nothing and commits nothing (3 Oct 2026):
 
