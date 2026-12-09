@@ -577,6 +577,38 @@ class ParseStampTest(unittest.TestCase):
         self.assertLess(age, 0.1)
 
 
+class LogTailWeekdaySlotTest(unittest.TestCase):
+    """2026-12-09: main-match-344 runs at 12:44 and 15:44 every weekday; only one slot reads. A missed 15:44
+    left the 12:44 "not today's 3:44 slot" line last, and the row's 98 h max age kept it green for days."""
+    ROW = next(r for r in fh.FLEET if r["name"].startswith("main-match-344"))
+    OK = "ok 2026-12-09 15:44 · Composer yesterday only · engine read · ties today 0"
+    STRAY = "2026-12-09T12:44 · not today's 3:44 slot (close 16:00): nothing written"
+
+    def _probe(self, lines, now):
+        p = os.path.join(tempfile.mkdtemp(), "mm344.log")
+        Path(p).write_text("\n".join(lines) + "\n")
+        et = datetime.timezone(datetime.timedelta(hours=-5))
+        return fh.probe_log_tail(p, self.ROW["last_line"], self.ROW["max_age_h"], slot_et=self.ROW["slot_et"],
+                                 now=datetime.datetime(*now, tzinfo=et))
+
+    def test_missed_344_goes_red_after_its_grace(self):
+        self.assertTrue(self._probe([self.STRAY], (2026, 12, 9, 13, 0))[0])        # 12:44 slot ran, 15:44 not due yet
+        ok, detail = self._probe([self.STRAY], (2026, 12, 10, 5, 0))               # next morning: the 15:44 never ran
+        self.assertFalse(ok)
+        self.assertIn("15:44", detail)
+        self.assertFalse(self._probe(["ok 2026-12-08 15:44 · Composer yesterday only · engine read · ties today 0"], (2026, 12, 10, 5, 0))[0])
+
+    def test_the_344_read_and_quiet_slots_stay_green(self):
+        self.assertTrue(self._probe([self.STRAY, self.OK], (2026, 12, 10, 5, 0))[0])
+        self.assertFalse(self._probe([self.OK], (2026, 12, 12, 10, 0))[0])          # Saturday: Friday's is due, Wednesday's is not enough
+        self.assertTrue(self._probe([self.OK.replace("12-09", "12-11")], (2026, 12, 13, 10, 0))[0])   # Sunday: Friday's
+        self.assertFalse(self._probe([self.OK], (2026, 12, 14, 16, 30))[0])         # Monday after 16:04: Wednesday's is too old
+        half = ["ok 2026-12-24 12:44 · Composer live bar · engine read · ties today 0",
+                "2026-12-24T15:44 · not today's 3:44 slot (close 13:00): nothing written"]
+        self.assertTrue(self._probe(half, (2026, 12, 24, 16, 30))[0])
+        self.assertTrue(self._probe(["2026-12-25T15:44 · market holiday (NYSE calendar): nothing written"], (2026, 12, 26, 5, 0))[0])
+
+
 @unittest.skipUnless(os.path.isdir(os.path.expanduser("~/Library/LaunchAgents")), "Mac only")
 class LogTailRowHasLogTest(unittest.TestCase):
     """2026-12-09: main-match-344 got its log_tail row at 15:03, its first slot was

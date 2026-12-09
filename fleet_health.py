@@ -1577,7 +1577,7 @@ def probe_log_block(log_path, block_re, log_grep, max_age_h, fail_grep=None,
     return True, f"clean run {age/24:.1f}d ago"
 
 
-def probe_log_tail(path, last_line, max_age_h, grace_min=0, grace_lines=12, grace_unless=None, **_):
+def probe_log_tail(path, last_line, max_age_h, grace_min=0, grace_lines=12, grace_unless=None, slot_et=None, now=None, **_):
     """Fresh log whose LAST non-empty line is a success shape.
 
     For a job that prints a one-line outcome but no timestamp (tranche-nag:
@@ -1596,6 +1596,11 @@ def probe_log_tail(path, last_line, max_age_h, grace_min=0, grace_lines=12, grac
     grace_unless (2026-10-15): a regex for a last line that means the run FINISHED
     (dhaka-yearly: "NIGHTLY ..."). Grace is for mid-run tails only; a finished
     failure right after an earlier success must not borrow that success.
+
+    slot_et (2026-12-09): ("HH:MM", grace_min) for a job launchd fires every weekday at
+    that ET time (main-match-344: 15:44). The last line's stamp must be from the newest
+    weekday slot whose grace is up: a missed 15:44 left the 12:44 "not today's slot"
+    line last, and the 98 h max age kept the row green for days.
     """
     # {today_ymd} (round 8): for a job that writes one log per day, e.g.
     # dhaka-yearly's data/run-20260928.log.
@@ -1631,7 +1636,23 @@ def probe_log_tail(path, last_line, max_age_h, grace_min=0, grace_lines=12, grac
                 return True, (f"written {age*60:.0f}min ago, mid-run; "
                               f"last finished {hit[:40]!r}")
         return False, f"written {age:.0f}h ago but last line is not a success: {last[:90]!r}"
+    if slot_et:
+        due = _weekday_slot_due(*slot_et, now=now)
+        m = re.search(r"(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d)", last)
+        if not m or f"{m[1]} {m[2]}" < due:
+            return False, f"the {slot_et[0]} ET run due {due} is missing: last line {last[:60]!r}"
     return True, f"written {age:.0f}h ago, ended {last[:40]!r}"
+
+
+def _weekday_slot_due(hhmm, grace_min, now=None):
+    """'YYYY-MM-DD HH:MM' (ET) of the newest weekday slot at hhmm whose grace_min is up at `now`."""
+    from zoneinfo import ZoneInfo
+    now = (now or datetime.datetime.now(datetime.timezone.utc)).astimezone(ZoneInfo("America/New_York"))
+    h, mi = map(int, hhmm.split(":"))
+    t = now.replace(hour=h, minute=mi, second=0, microsecond=0)
+    while t.weekday() > 4 or t + datetime.timedelta(minutes=grace_min) > now:
+        t -= datetime.timedelta(days=1)
+    return t.strftime("%Y-%m-%d %H:%M")
 
 
 def probe_bot_selftest(url, secret_env, **_):
@@ -3115,6 +3136,9 @@ FLEET = [
      "probe": "log_tail", "path": "~/Library/Logs/main-match-344.log",
      "last_line": r"^(ok \d{4}-\d\d-\d\d \d\d:\d\d · Composer (live bar|yesterday only) · engine read · ties today \d+|\S+ · (market holiday \(NYSE calendar\)|not today's 3:44 slot \(close \d\d:\d\d\)): nothing written)$",
      "max_age_h": 98,
+     # the last line must be from the newest weekday 15:44 slot (+20 min): a missed 15:44 leaves 12:44's "not today's slot" line last.
+     # On a half-day the 15:44 slot logs that line after the 12:44 ok; on a holiday both slots log "market holiday".
+     "slot_et": ("15:44", 20),
      "fix_note": "script ~/.local/bin/main-match-344.py (tests in test_main_match.py beside it, class At344; spec "
                  "~/concierge/notes/main-match-2026-12-09/SPEC.md phase 3). 'engine behind: price pack ends DATE' = the night shift's "
                  "pack lacks yesterday's close (look at the nightshift log); 'no live price for N funds' = Yahoo did not answer for "
