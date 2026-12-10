@@ -545,6 +545,11 @@ Actions). Never hardcode any of them — the repo is **public**.
   Mac at `repo_dir`. `catalysts.json` freshness is asserted **only once
   `generated_at` is non-null**, because the file is a hand-seeded placeholder
   until the 5:15 gather ships — when `job/` lands, drop that exemption.
+  **Price drift self-heals (9 Dec 2026):** when every FAIL is "drifted from the market",
+  `_nuts_heal()` invokes the NUTS Lambda `update_prices` then `compute` (one ATTEMPT per
+  6 h, stamp `~/.local/state/fleet-health/nuts-heal.stamp`), re-runs selfcheck, and is green
+  only if it now passes ("healed: …" prefix); otherwise red with the reason. Cause: Yahoo
+  books bond dividends days late, after NUTS's 21:00 UTC price run. Never drop the re-check.
 
 - **Two silent failures caught 2026-09-19 (both rostered + unit-tested in
   `TestRosterGuards` / `TestLogTailGrace`).** (1) @TweetSyn_bot — the ALERTS bot,

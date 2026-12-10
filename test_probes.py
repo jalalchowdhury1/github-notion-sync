@@ -790,7 +790,10 @@ class NutsRadar(_Patched):
 
     def tearDown(self):
         self.srv.close()
+        fh.NUTS_HEAL_STAMP = self.stamp
         super().tearDown()
+
+    stamp = fh.NUTS_HEAL_STAMP
 
     def grade(self, cat_path="/cat.json"):
         return fh.probe_nuts_radar(self.srv.base + "/", str(self.dir / "repo"),
@@ -808,6 +811,49 @@ class NutsRadar(_Patched):
         self.assertFalse(ok)
         self.assertIn("DRIFTED", d)
         self.assertIn("FAIL ftlt", d)
+
+    # Real 9 Dec 21:24 ET red: Yahoo booked the 1 Dec bond dividends after NUTS's price run.
+    DRIFT = (" FAIL BIL   nuts=44.92 yahoo=99.83  <- NUTS price history drifted from the market\n"
+             " FAIL TLT   nuts=55.04 yahoo=57.13  <- NUTS price history drifted from the market\n"
+             " PASS QQQ   nuts=47.13 yahoo=47.13\n")
+
+    def heal_setup(self, aws_out='{"status": "ok", "errors": []}', aws_rc=0, after=None):
+        fh.NUTS_HEAL_STAMP = str(self.dir / "heal.stamp")
+        self.calls, runs = [], [_proc(1, self.DRIFT), after or self.node]
+        def run(cmd, *a, **k):
+            self.calls.append(cmd[0])
+            return _proc(aws_rc, aws_out) if cmd[0] == "aws" else runs.pop(0) if len(runs) > 1 else runs[0]
+        fh.subprocess.run = run
+
+    def test_price_drift_heals_with_one_reload_then_green(self):
+        self.heal_setup()
+        ok, d = self.grade()
+        self.assertTrue(ok, d)
+        self.assertIn("healed: reloaded NUTS prices", d)
+        self.assertEqual(self.calls, ["node", "aws", "aws", "node"])
+
+    def test_price_drift_heal_fails_stays_red_with_reason(self):
+        self.heal_setup(aws_out="AccessDenied", aws_rc=255)
+        ok, d = self.grade()
+        self.assertFalse(ok)
+        self.assertIn("NUTS PRICE DATA WRONG", d)
+        self.assertIn("update_prices: AccessDenied", d)
+
+    def test_price_drift_still_off_after_reload_red(self):
+        self.heal_setup(after=_proc(1, self.DRIFT))
+        ok, d = self.grade()
+        self.assertFalse(ok)
+        self.assertIn("ran, still off", d)
+        self.assertIn("FAIL BIL", d)
+
+    def test_price_drift_heal_tried_once_per_6h(self):
+        self.heal_setup(aws_out="AccessDenied", aws_rc=255)
+        self.grade()
+        self.heal_setup()
+        ok, d = self.grade()
+        self.assertFalse(ok)
+        self.assertIn("already tried <6 h ago", d)
+        self.assertNotIn("aws", self.calls)
 
     def test_missing_selfcheck_red(self):
         os.remove(self.dir / "repo/job/selfcheck.js")

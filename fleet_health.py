@@ -976,6 +976,33 @@ def probe_nuts(url, max_data_age_d=5, max_eval_age_h=96, max_closes_age_d=7,
                   f"tape {tape_date or 'not started'}")
 
 
+NUTS_HEAL_STAMP = os.path.expanduser("~/.local/state/fleet-health/nuts-heal.stamp")
+
+
+def _nuts_heal():
+    """Reload NUTS's prices + recompute when the radar sees price drift. Yahoo books
+    bond dividends days late (1 Dec BIL div showed up 9 Dec ~21:30 ET, after NUTS's
+    21:00 UTC price run), so without this NUTS sits on the old basis until the 13:05
+    UTC catch-up. One try per 6 h (the stamp is the ATTEMPT, so a broken heal stays
+    red, never loops on the Lambda). Returns None on success, else why not."""
+    if os.path.exists(NUTS_HEAL_STAMP) and time.time() - os.path.getmtime(NUTS_HEAL_STAMP) < 6 * 3600:
+        return "already tried <6 h ago"
+    os.makedirs(os.path.dirname(NUTS_HEAL_STAMP), exist_ok=True)
+    open(NUTS_HEAL_STAMP, "w").close()
+    for action in ("update_prices", "compute"):
+        try:
+            r = subprocess.run(["aws", "lambda", "invoke", "--region", "us-east-1",
+                                "--function-name", "nuts-visualizer", "--cli-read-timeout", "300",
+                                "--cli-binary-format", "raw-in-base64-out",
+                                "--payload", json.dumps({"action": action}), "/dev/stdout"],
+                               capture_output=True, text=True, timeout=320)
+        except (FileNotFoundError, subprocess.TimeoutExpired) as exc:
+            return f"{action}: {exc}"
+        if r.returncode != 0 or '"status": "ok"' not in r.stdout:
+            return f"{action}: {(r.stderr or r.stdout).strip()[:150]}"
+    return None
+
+
 def probe_nuts_radar(url, repo_dir, catalysts_url=None, max_cat_age_h=27, **_):
     """nuts-radar — grade the TREE SHAPE, not the page returning 200.
 
@@ -1020,17 +1047,28 @@ def probe_nuts_radar(url, repo_dir, catalysts_url=None, max_cat_age_h=27, **_):
     script = os.path.join(os.path.expanduser(repo_dir), "job", "selfcheck.js")
     if not os.path.exists(script):
         return False, f"selfcheck.js missing at {script}"
-    try:
-        p = subprocess.run(["node", script], capture_output=True, text=True,
-                           timeout=90, cwd=os.path.dirname(script))
-    except FileNotFoundError:
-        raise RuntimeError("node not on PATH for fleet-health")
+    def selfcheck():
+        try:
+            return subprocess.run(["node", script], capture_output=True, text=True,
+                                  timeout=90, cwd=os.path.dirname(script))
+        except FileNotFoundError:
+            raise RuntimeError("node not on PATH for fleet-health")
+    p = selfcheck()
+    healed = ""
     if p.returncode != 0:
         fails = [ln.strip() for ln in p.stdout.splitlines() if "FAIL" in ln]
         if fails and all("drifted from the market" in f for f in fails):
-            return False, ("NUTS PRICE DATA WRONG — its stored history disagrees with "
-                           "Yahoo (split/dividend/bad print), so the book may be wrong. "
-                           "Fix in NUTS/backend (update_prices reload). " + " · ".join(fails))
+            err = _nuts_heal()
+            if err is None:
+                p = selfcheck()
+                healed = "healed: reloaded NUTS prices (late dividend/split) · "
+            if p.returncode != 0:
+                fails = [ln.strip() for ln in p.stdout.splitlines() if "FAIL" in ln] or fails
+                return False, ("NUTS PRICE DATA WRONG — its stored history disagrees with "
+                               "Yahoo (split/dividend/bad print), so the book may be wrong. "
+                               f"Auto-reload: {err or 'ran, still off'}. "
+                               "Fix in NUTS/backend (update_prices reload). " + " · ".join(fails))
+    if p.returncode != 0:
         return False, ("TREE SHAPE DRIFTED from NUTS — consequences on the "
                        "radar are hidden until assets/tree.js is re-derived "
                        "from NUTS/backend/trees/. " + (" · ".join(fails)
@@ -1062,7 +1100,7 @@ def probe_nuts_radar(url, repo_dir, catalysts_url=None, max_cat_age_h=27, **_):
         if miss:
             cat += f" · {len(miss)} source issue(s): {miss[0][:90]}"
 
-    return True, f"tree shape matches NUTS · book {book} · {cat}"
+    return True, f"{healed}tree shape matches NUTS · book {book} · {cat}"
 
 
 def probe_wayback_main(repo_dir, **_):
