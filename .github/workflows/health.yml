@@ -38,3 +38,13 @@ jobs:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           NOTION_SCHEDULE_DB_ID: ${{ secrets.NOTION_SCHEDULE_DB_ID }}
         run: python notion_schedule.py
+      - name: Telegram secrets work (getMe, sends nothing)
+        # 10 Dec 2026: both secrets were EMPTY since 7 Aug; nothing noticed until the hub
+        # check had something to say (Telegram 404). Checked every run now, pass or fail.
+        if: always()
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          [ -n "$TELEGRAM_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ] || { echo "::error::TELEGRAM_TOKEN / TELEGRAM_CHAT_ID repo secrets are EMPTY (set them from the Mac's Dhaka flights .env)"; exit 1; }
+          curl -sf -m 20 -o /dev/null "https://api.telegram.org/bot${TELEGRAM_TOKEN}/getMe" || { echo "::error::Telegram rejected TELEGRAM_TOKEN (getMe failed: revoked or wrong token)"; exit 1; }
