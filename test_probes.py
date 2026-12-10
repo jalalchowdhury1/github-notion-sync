@@ -915,6 +915,33 @@ class OneClockLambda(_Patched):
         self.assertTrue(ok)
         self.assertIn("self-healed", d)
 
+    def _hedgelab_10dec(self, later=()):
+        # Replay of 10 Dec 2026: GitHub 500 on all 3 tries of all 3 Lambda attempts.
+        fail = "DISPATCH FAIL repo=hedgelab workflow=daily.yml status=500 tries=3"
+        self.errors = ["[ERROR] HTTPError: HTTP Error 500: Internal Server Error"]
+        self.events = self.ev(*(["START RequestId: 806b", fail, "[ERROR] HTTPError 500",
+                                 "REPORT RequestId: 806b"] * 3), *later)
+
+    def test_dispatch_5xx_never_caught_up_is_red(self):
+        self._hedgelab_10dec()
+        ok, d = fh.probe_one_clock_lambda()
+        self.assertFalse(ok)
+        self.assertIn("never recovered", d)
+
+    def test_dispatch_5xx_caught_up_by_later_ok_is_green(self):
+        self._hedgelab_10dec(later=("START RequestId: cc3",
+                                    "DISPATCH OK repo=hedgelab workflow=daily.yml status=204",
+                                    "REPORT RequestId: cc3"))
+        ok, d = fh.probe_one_clock_lambda()
+        self.assertTrue(ok, d)
+        self.assertIn("caught up", d)
+
+    def test_later_ok_for_another_workflow_does_not_heal(self):
+        self._hedgelab_10dec(later=("START RequestId: cc3",
+                                    "DISPATCH OK repo=hedgelab workflow=other.yml status=204",
+                                    "REPORT RequestId: cc3"))
+        self.assertFalse(fh.probe_one_clock_lambda()[0])
+
     def test_error_on_every_attempt_is_red(self):
         self.errors = ["[ERROR] HTTPError: HTTP Error 401"]
         self.events = self.ev("START RequestId: bb2", "[ERROR] 401", "REPORT RequestId: bb2",

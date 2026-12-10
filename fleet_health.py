@@ -1208,9 +1208,22 @@ def probe_one_clock_lambda(log_group="/aws/lambda/gh-dispatcher",
         events = sorted(_events(24 * 60), key=lambda e: e["t"])
         attempts = {}  # RequestId -> [had_error, had_error, ...] in order
         target_5xx = set()  # RequestIds whose only errors were a ping URL answering 5xx
+        # 10 Dec 2026: GitHub answered 500 to hedgelab's noon dispatch on all 9 tries (5 min)
+        # and the row stayed red 24 h after the run was caught up. A retries-exhausted
+        # dispatch (`DISPATCH FAIL ... tries=`, GitHub 5xx/network) that a LATER
+        # `DISPATCH OK` for the same repo+workflow followed (mac_heartbeat's catch-up, or the
+        # next schedule) is recovered. A 4xx FAIL has no `tries=`, so it stays red.
+        fail_re = re.compile(r"DISPATCH FAIL repo=(\S+) workflow=(\S+) .*tries=")
+        ok_re = re.compile(r"DISPATCH OK repo=(\S+) workflow=(\S+)")
+        failed_at, ok_at = {}, {}  # rid -> (pair, t); pair -> last OK t
         cur_id, cur_error, cur_ours = None, False, False
         for e in events:
             msg = e["m"]
+            mf, mo = fail_re.search(msg), ok_re.search(msg)
+            if mf and cur_id:
+                failed_at[cur_id] = (mf.groups(), e["t"])
+            if mo:
+                ok_at[mo.groups()] = max(ok_at.get(mo.groups(), 0), e["t"])
             if msg.startswith("START RequestId:"):
                 m = req_id_re.search(msg)
                 cur_id, cur_error, cur_ours = (m.group(1) if m else None), False, False
@@ -1235,8 +1248,10 @@ def probe_one_clock_lambda(log_group="/aws/lambda/gh-dispatcher",
                         target_5xx.discard(rid)
         # Red only for a RequestId where every attempt in the window errored
         # (retries exhausted or none happened yet) — a real, unresolved fault.
+        caught_up = {rid for rid, (pair, t) in failed_at.items() if ok_at.get(pair, 0) > t}
         unresolved = [rid for rid, tries in attempts.items()
-                      if tries and all(tries) and rid not in target_5xx]
+                      if tries and all(tries) and rid not in target_5xx
+                      and rid not in caught_up]
         target_down = sum(1 for rid, tries in attempts.items()
                           if tries and all(tries) and rid in target_5xx)
         if unresolved:
@@ -1259,6 +1274,8 @@ def probe_one_clock_lambda(log_group="/aws/lambda/gh-dispatcher",
                        f"GH_DISPATCH_PAT has likely been revoked or lost repos")
     err_note = (f"{len(errors)} error line(s) self-healed on retry"
                 if errors else "0 errors")
+    if errors and caught_up:
+        err_note += f"; {len(caught_up)} failed dispatch(es) caught up by a later DISPATCH OK"
     if errors and target_down:
         err_note += f"; {target_down} ping(s) got a 5xx from the target (graded by its own row)"
     return True, (f"{len(pings)} pings/{ping_window_min}m, "
