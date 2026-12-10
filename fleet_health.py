@@ -2710,7 +2710,7 @@ FLEET = [
      # (09:40, Mon–Sat). Graded by the close it reaches (22 h after a close), so a silently missed morning reds here.
      # main-match (9 Dec 2026): the Engine v Composer card, graded by the close it covers (due by the next weekday 06:45 + 3 h).
      # main-match-344 (9 Dec 2026): the card's "3:44 PM · before the trade" block, graded by the market day it covers (due 16:04 ET).
-     "expect_items": ["split", "centred", "own", "lane", "health", "headline", "main-match", "main-match-344"]},
+     "expect_items": ["split", "centred", "own", "lane", "health", "headline", "main-match", "main-match-344", "algos-live"]},
     # tesla-watch (2026-10-10): Mac launchd com.jalal.tesla-watch 08:10/13:10/19:10 ET opens a real
     # Chrome (Akamai blocks headless) on tesla.com -> public/data/latest.json -> git push -> Vercel.
     # Writer row: the run line only counts when Tesla was read, every formula check matched
@@ -3183,6 +3183,22 @@ FLEET = [
                  "them (keyless, like NUTS). Composer 401/403 = the key in composer-auto-research .env (tell him). 'gist edit failed' "
                  "= gh login. A tie today is NOT a failure: it is the answer. 'NYSE calendar says today closes' = extend HOLIDAYS/HALF in "
                  "main-match.py. A by-hand --now read is kept apart (at344-manual.json), never published or scored."},
+    # algos-live (10 Dec 2026, his "use the engine for everything" + "keep opposites in there"): Main AND Opposite 3 on the real
+    # engine with live Yahoo prices, weekdays :15/:45 from 9:45 to 15:15 and 15:40 ET; public kinds -> Split gist, locked rules ->
+    # Tranche gist; 'ok' only after both. Replaces NUTS on the Algos Signal section. The last line must be from the newest 15:40 slot
+    # (+20 min); a half-day's 15:40 logs "outside the session". In-session staleness is graded on the screen (algos freshness
+    # item "algos-live"). Worst healthy gap: Thursday 15:40 before a Friday holiday -> Monday 09:45 = 90 h.
+    {"name": "algos-live (Main + Opposite 3 on the engine, every 30 min)", "feeds_screen": True, "screen_repo": "algos", "repo": None,
+     "probe": "log_tail", "path": "~/Library/Logs/algos-live.log",
+     "last_line": r"^(ok \d{4}-\d\d-\d\d \d\d:\d\d · Main .+ · Opposite 3 .+|\S+ · (market holiday \(NYSE calendar\)|outside the session \(close \d\d:\d\d\)): nothing written)$",
+     "max_age_h": 98,
+     "slot_et": ("15:40", 20),
+     "fix_note": "script ~/.local/bin/algos-live.py (tests test_algos_live.py beside it; engine main-match-engine.js with 'path' + 'force'). "
+                 "'price pack ends DATE' = the night shift's pack lacks yesterday's close (look at the nightshift log). 'no live price' "
+                 "= Yahoo did not answer for a fund (keyless). 'engine failed: patch anchor missing' = wayback-backtester/public/engine.js "
+                 "changed a line main-match-engine.js swaps (A1-A4): update the anchor, never edit engine.js. Composer 401/403 = the key in "
+                 "composer-auto-research .env (tell him). 'gist edit failed' = gh login. 'NYSE calendar says today closes' = extend "
+                 "HOLIDAYS/HALF in main-match.py."},
     # own-watch-drill (29 Nov 2026, his "do all 5"): Sunday 07:10, breaks own-watch one way at a time on a scratch copy
     # (Composer down -> backup engine, damaged state, changed runner tree, one home down, both down) and asks the site once
     # that it refuses a feed with a wrong key (the real key is proven by the daily job's own push). Sends nothing, never calls Composer. A failed drill ends `failed: <names>`.
