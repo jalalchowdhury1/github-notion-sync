@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-10 05:02",
+ "updated": "2026-12-11 05:02",
  "jobs": [
   {
    "key": "com.jalal.aaii-macromicro",
@@ -9,6 +9,26 @@
    "mechanism": "launchd com.jalal.aaii-macromicro → ~/.nvm/versions/node/v24.15.0/bin/node",
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
    "logs": "~/Library/Logs/aaii-macromicro.out.log",
+   "notes": ""
+  },
+  {
+   "key": "com.jalal.algos-live",
+   "title": "com.jalal.algos-live",
+   "when": "Monday, Tuesday, Wednesday, Thursday, Friday 9:45 AM",
+   "frequency": "Weekly",
+   "mechanism": "launchd com.jalal.algos-live → ~/.local/bin/algos-live.py",
+   "what": "~/.local/bin/algos-live.py replays Main and Opposite 3 (live trees read from Composer, read-only) on the night shift's price pack plus today's live Yahoo prices, finds the rules closest to flipping on today's path (each checked by a real rerun), and publishes a public feed (kinds only) to the Split gist plus a locked AES envelope (rules) to the Tranche gist for the Algos Signal section. Sends no message.",
+   "logs": "~/Library/Logs/algos-live.log",
+   "notes": ""
+  },
+  {
+   "key": "com.jalal.algos-watch",
+   "title": "com.jalal.algos-watch",
+   "when": "Tuesday, Wednesday, Thursday, Friday, Saturday 7:05 AM",
+   "frequency": "Weekly",
+   "mechanism": "launchd com.jalal.algos-watch → ~/.local/bin/algos-watch.py",
+   "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
+   "logs": "~/Library/Logs/algos-watch.log",
    "notes": ""
   },
   {
@@ -82,16 +102,6 @@
    "notes": ""
   },
   {
-   "key": "com.jalal.battery-booking-reminder",
-   "title": "com.jalal.battery-booking-reminder",
-   "when": "8:00 PM",
-   "frequency": "Daily",
-   "mechanism": "launchd com.jalal.battery-booking-reminder → -lc",
-   "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
-   "logs": "—",
-   "notes": ""
-  },
-  {
    "key": "com.jalal.cards-backup",
    "title": "com.jalal.cards-backup",
    "when": "3:45 AM",
@@ -100,16 +110,6 @@
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
    "logs": "~/Library/Logs/cards-backup.log",
    "notes": ""
-  },
-  {
-   "key": "com.jalal.carmax",
-   "title": "CarMax scraper",
-   "when": "12:00 AM (retries 2:00 AM, 4:00 AM)",
-   "frequency": "Daily",
-   "mechanism": "launchd com.jalal.carmax → ~/PycharmProjects/carmax-scraper/run_daily.sh",
-   "what": "Best-value top-trim ICE-SUV finder (11–16k mi) with live KBB/Edmunds valuation of top 3",
-   "logs": "~/PycharmProjects/carmax-scraper/cron.log",
-   "notes": "Runs in parallel with Dhaka scraper (isolated browse sessions); same stamp-based retry no-op"
   },
   {
    "key": "com.jalal.changedetection",
@@ -140,16 +140,6 @@
    "what": "Keeps a tmux session 'concierge' running `claude remote-control` so Jalal can reach/spawn Claude Code sessions on this Mac from the Claude phone app; knows the 'fresh start' session-cleanup trick (~/.local/bin/fresh-start.sh)",
    "logs": "~/Library/Logs/claude-concierge.log",
    "notes": "Always-on, KeepAlive + 60s self-heal loop; concierge briefing lives in ~/concierge/CLAUDE.md; added 2026-08-27"
-  },
-  {
-   "key": "com.jalal.coach-email-reminder",
-   "title": "com.jalal.coach-email-reminder",
-   "when": "3:30 PM",
-   "frequency": "Daily",
-   "mechanism": "launchd com.jalal.coach-email-reminder → ~/.local/bin/coach-email-reminder.sh",
-   "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
-   "logs": "~/Library/Logs/coach-email-reminder.log",
-   "notes": ""
   },
   {
    "key": "com.jalal.coach-relay",
@@ -212,26 +202,6 @@
    "notes": ""
   },
   {
-   "key": "com.jalal.dhaka-flights",
-   "title": "Dhaka flights scraper",
-   "when": "12:00 AM (retries 2:00 AM, 4:00 AM)",
-   "frequency": "Daily",
-   "mechanism": "launchd com.jalal.dhaka-flights → ~/PycharmProjects/Dhaka flights/run_daily.sh",
-   "what": "Scrapes Google Flights (BOS→DAC/BKK + Singapore-detour variant), publishes results site, Telegrams on crash",
-   "logs": "~/PycharmProjects/Dhaka flights/cron.log",
-   "notes": "Retry slots no-op after success via .last_run_date stamp; refuses to start after 5:30 AM"
-  },
-  {
-   "key": "com.jalal.dhaka-hotels",
-   "title": "Dhaka hotel award-rate refresh",
-   "when": "5:00 AM",
-   "frequency": "Daily",
-   "mechanism": "launchd com.jalal.dhaka-hotels → ~/PycharmProjects/Dhaka flights/run_hotel_rates.sh",
-   "what": "Scrapes the IST/SIN card-play shortlist (19 properties since 2026-08-22) and republishes site/hotel_rates.json for the trip site's Stays table",
-   "logs": "~/PycharmProjects/Dhaka flights/cron.log",
-   "notes": "5:00 AM is the WAKE time — the job then sleeps a random 0-35 min, so it actually runs 05:00-05:35 (a fixed nightly cadence is itself a bot signature; never jitter EARLIER, that walks into the 04:00 flight slot). Because of that it now ALWAYS finishes after the 5:00 fleet check, which therefore grades YESTERDAY's file — by design, and why that probe allows 96 h. Own browser identity (BROWSE_SESSION=hotels); stands down if a flight run is still active, which is also what keeps the two jobs off each other's shared git index. At 19 properties (~5.7 min/run) Browserbase's 60 free min cover ~10 nights; the other ~20 run on local Chrome, paced and scattered (8-20 s between searches). Jalal chose to stay on the free tier 2026-08-22; the $20 Developer plan would make it all-remote"
-  },
-  {
    "key": "com.jalal.dhaka-yearly",
    "title": "com.jalal.dhaka-yearly",
    "when": "1:15 AM (retries 2:45 AM)",
@@ -239,26 +209,6 @@
    "mechanism": "launchd com.jalal.dhaka-yearly → ~/PycharmProjects/dhaka-yearly/nightly.sh",
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
    "logs": "~/Library/Logs/dhaka-yearly.log",
-   "notes": ""
-  },
-  {
-   "key": "com.jalal.drive-plan-reminder",
-   "title": "com.jalal.drive-plan-reminder",
-   "when": "9:30 PM (retries 9:45 PM)",
-   "frequency": "Daily",
-   "mechanism": "launchd com.jalal.drive-plan-reminder → ~/.local/bin/drive-plan-reminder.sh",
-   "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
-   "logs": "—",
-   "notes": ""
-  },
-  {
-   "key": "com.jalal.emerald-dragon-reminder",
-   "title": "com.jalal.emerald-dragon-reminder",
-   "when": "10:00 AM",
-   "frequency": "Daily",
-   "mechanism": "launchd com.jalal.emerald-dragon-reminder → ~/.local/bin/emerald-dragon-reminder.sh",
-   "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
-   "logs": "—",
    "notes": ""
   },
   {
@@ -382,16 +332,6 @@
    "notes": "Added 2026-10-19 (Telegram Inbox phase 2). Silent; exits 1 on any fetch failure. A missed night is harmless while the window is 2 days and KV keeps items 400 days — re-run by hand to catch up (INBOX_EXPORT_DAYS=N). The archive folder has its own .gitignore: message contents never go to git."
   },
   {
-   "key": "com.jalal.jacquard-conf-reminder",
-   "title": "com.jalal.jacquard-conf-reminder",
-   "when": "7:00 PM",
-   "frequency": "Daily",
-   "mechanism": "launchd com.jalal.jacquard-conf-reminder → ~/.local/bin/jacquard-conf-reminder.sh",
-   "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
-   "logs": "~/Library/Logs/jacquard-conf-reminder.log",
-   "notes": ""
-  },
-  {
    "key": "com.jalal.job-reaper",
    "title": "Job reaper — stops hung scheduled jobs (every 5 min)",
    "when": "every 5 min, 12:02 AM–12:57 AM",
@@ -502,26 +442,6 @@
    "notes": ""
   },
   {
-   "key": "com.jalal.midterms-mi-flip",
-   "title": "com.jalal.midterms-mi-flip",
-   "when": "every 15 min, 12:00 AM–12:45 AM",
-   "frequency": "Daily",
-   "mechanism": "launchd com.jalal.midterms-mi-flip → /opt/homebrew/opt/python@3.14/bin/python3.14",
-   "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
-   "logs": "~/Library/Logs/midterms-mi-flip.log",
-   "notes": ""
-  },
-  {
-   "key": "com.jalal.midterms-odds",
-   "title": "com.jalal.midterms-odds",
-   "when": "6:40 AM",
-   "frequency": "Daily",
-   "mechanism": "launchd com.jalal.midterms-odds → /opt/homebrew/opt/python@3.14/bin/python3.14",
-   "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
-   "logs": "~/Library/Logs/midterms-odds.log",
-   "notes": ""
-  },
-  {
    "key": "com.jalal.money-burn",
    "title": "com.jalal.money-burn",
    "when": "6:20 AM",
@@ -550,26 +470,6 @@
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
    "logs": "~/Library/Logs/nightshift.log",
    "notes": ""
-  },
-  {
-   "key": "com.jalal.nuts-compute-344",
-   "title": "com.jalal.nuts-compute-344",
-   "when": "Monday, Tuesday, Wednesday, Thursday, Friday 3:44 PM",
-   "frequency": "Weekly",
-   "mechanism": "launchd com.jalal.nuts-compute-344 → /opt/homebrew/bin/aws",
-   "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
-   "logs": "~/Library/Logs/nuts-compute-344.log",
-   "notes": ""
-  },
-  {
-   "key": "com.jalal.nuts-radar",
-   "title": "NUTS Catalyst Radar — daily catalysts",
-   "when": "4:30 AM",
-   "frequency": "Daily",
-   "mechanism": "launchd com.jalal.nuts-radar → ~/PycharmProjects/nuts-radar/job/run.sh",
-   "what": "Rebuilds catalysts.json for nuts-radar.vercel.app from official calendars (FRED release dates, the Fed's FOMC calendar, Nasdaq earnings), deploys it, then Telegrams the day's events plus the link to the 📡 alerts chat",
-   "logs": "~/PycharmProjects/nuts-radar/job/run.log",
-   "notes": "04:30, deliberately BEFORE the 5:00 fleet check so a failed build is caught the same morning (it was 05:45 first, which put it after the check and made the 6:30 retry slot useless — fleet_health exits early once the digest has gone). Deterministic on purpose — no language model touches it, because an invented earnings date on a page read before the open is worse than an empty section. Build → deploy → message, in that order, so the link already shows today's rows. A failed build leaves yesterday's file and sends nothing; fleet-health's nuts_radar probe then calls the staleness (limit 30 h, which tolerates the 5:00 check seeing a 23 h-old file). deploy.sh always content-stamps the assets first — a cached assets/tree.js would self-check the OLD tree shape and pass silently"
   },
   {
    "key": "com.jalal.openrouter-spend-watch",
@@ -682,16 +582,6 @@
    "notes": ""
   },
   {
-   "key": "com.jalal.ruhama-pick-reminder",
-   "title": "com.jalal.ruhama-pick-reminder",
-   "when": "10:00 AM",
-   "frequency": "Daily",
-   "mechanism": "launchd com.jalal.ruhama-pick-reminder → ~/.local/bin/ruhama-pick-reminder.sh",
-   "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
-   "logs": "~/Library/Logs/ruhama-pick-reminder.log",
-   "notes": ""
-  },
-  {
    "key": "com.jalal.signal-ping",
    "title": "com.jalal.signal-ping",
    "when": "8:30 AM",
@@ -699,16 +589,6 @@
    "mechanism": "launchd com.jalal.signal-ping → ~/.local/bin/signal-ping",
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
    "logs": "~/Library/Logs/signal-ping.log",
-   "notes": ""
-  },
-  {
-   "key": "com.jalal.soxl-watch",
-   "title": "com.jalal.soxl-watch",
-   "when": "6:10 AM",
-   "frequency": "Daily",
-   "mechanism": "launchd com.jalal.soxl-watch → ~/concierge/notes/engine-2026-11-22/lab/watch_hot.py",
-   "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
-   "logs": "~/Library/Logs/soxl-watch.log",
    "notes": ""
   },
   {
@@ -730,16 +610,6 @@
    "what": "Syncs files to the T7Files volume on the Samsung T7 drive",
    "logs": "/tmp/t7-drive-sync.log",
    "notes": "Fleet health probes its launchd exit code daily"
-  },
-  {
-   "key": "com.jalal.tangerine-call-reminder",
-   "title": "com.jalal.tangerine-call-reminder",
-   "when": "10:00 AM",
-   "frequency": "Daily",
-   "mechanism": "launchd com.jalal.tangerine-call-reminder → ~/.local/bin/tangerine-call-reminder.sh",
-   "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
-   "logs": "~/Library/Logs/tangerine-call-reminder.log",
-   "notes": ""
   },
   {
    "key": "com.jalal.tesla-watch-catchup",
@@ -859,6 +729,16 @@
    "mechanism": "launchd com.jalal.x-deals → ~/concierge/deals/x_deals.py",
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
    "logs": "~/Library/Logs/x-deals.out.log",
+   "notes": ""
+  },
+  {
+   "key": "com.jalal.ynab-dhaka-moves",
+   "title": "com.jalal.ynab-dhaka-moves",
+   "when": "every 15 min, 12:00 AM–12:45 AM",
+   "frequency": "Daily",
+   "mechanism": "launchd com.jalal.ynab-dhaka-moves → ~/.local/bin/ynab-dhaka-moves",
+   "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
+   "logs": "~/Library/Logs/ynab-dhaka-moves.log",
    "notes": ""
   },
   {
