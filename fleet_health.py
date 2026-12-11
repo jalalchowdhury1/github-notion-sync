@@ -2029,9 +2029,11 @@ FLEET = [
      "probe": "web_fresh",
      "url": "https://dhaka-flights.vercel.app/hotel_rates.json", "bypass_env": "DHAKA_VERCEL_BYPASS",
      "json_key": "checked", "rows_key": "rows", "max_age_h": 96},
-    {"name": "carmax-scraper (nightly car picks)", "repo": "carmax-scraper",
-     "probe": "local_stamp", "path": "~/PycharmProjects/carmax-scraper/.last_success_date",
-     "max_age_h": 36},
+    # carmax-scraper + leasehackr-scraper — ROWS RETIRED 2026-12-10 (Jalal: "useless
+    # now, I am getting the Tesla"). com.jalal.carmax booted out, plist →
+    # .plist.retired; leasehackr daily_scraper.yml + weekly_scraper.yml + both
+    # keepalive.yml disabled (gh workflow disable); AWS one-clock-leasehackr-daily
+    # and -historical DISABLED. Re-enable: undo those, restore the rows from git history.
     # com.jalal.mac-audit (launchd, 3:10 AM + 4:10 AM retry) — nightly security
     # posture diff of the Mac itself (repo: mac-audit, private).
     # This job is SILENT BY DESIGN: it Telegrams only when the posture changed,
@@ -2046,38 +2048,6 @@ FLEET = [
     {"name": "mac-audit (nightly security posture)", "repo": "mac-audit",
      "probe": "local_stamp", "path": "~/PycharmProjects/mac-audit/state/last_success",
      "max_age_h": 24},
-    # Two separate workflows against the same source — the Daily snapshot and
-    # the cumulative Historical sheet. They failed together 2026-08-04/05 but
-    # only the Daily one was rostered, so the digest under-reported it as a
-    # single failure. Both markers assert the 7-region fan-out ran rather than
-    # that deals were found: whole regions legitimately sit at zero deals.
-    #
-    # max_age_h 48 -> 24 on 2026-08-06: the crons moved 07:04/07:06 -> 03:54/03:56
-    # UTC that day (commit ce56a69). This repo runs 2.0-3.6 h behind its cron
-    # (8 days measured), so runs now land ~05:54-07:30 UTC and are 1.5-3.1 h old
-    # at the 09:00 UTC check — a MISSED day shows 25.5-27.1 h, which 48 slept
-    # through. 24 catches the first miss and still tolerates 5 h of GitHub
-    # lateness beyond anything observed.
-    {"name": "leasehackr-scraper (daily deals)", "repo": "leasehackr-scraper",
-     # 26, not 24 (3 Oct 2026): a 23:56 start left ~0 slack for a check run at
-     # 23:59. A missed night is still red at the next 05:00 check (age >= 29 h).
-     "probe": "gh_run", "workflow": "daily_scraper.yml", "max_age_h": 26,
-     # 2 Oct 2026: AWS One Clock (23:56 ET) is the primary start. The job's
-     # 12 h dedupe guard makes a second same-night run (AWS retry or GH
-     # backstop) print the skip line instead -- that run is healthy too.
-     "log_grep": [r"Found [1-9]\d* unique deal cards across [1-9]\d* regions"
-                  r"|dedupe guard: a successful run in the last 12 h, skipping",
-                  r"Scraped [1-9]\d* deals total"
-                  r"|dedupe guard: a successful run in the last 12 h, skipping"],
-     "expect_event": "workflow_dispatch"},
-    {"name": "leasehackr-scraper (historical sheet)", "repo": "leasehackr-scraper",
-     # 26, not 24 (3 Oct 2026): daily 23:54 start, same reasoning as the daily row.
-     "probe": "gh_run", "workflow": "weekly_scraper.yml", "max_age_h": 26,
-     "log_grep": [r"Found [1-9]\d* unique deal cards across [1-9]\d* regions",
-                  r"refreshed the dashboard with [1-9]\d* sorted deals"],
-     # 2 Oct 2026: AWS One Clock (23:54 ET) is the primary start; red when only
-     # the GH backstop ran, i.e. the AWS schedule went quiet.
-     "expect_event": "workflow_dispatch"},
     # 48 -> 36 on the three daily entries below (2026-08-06). Their runs land
     # AFTER the 09:00 UTC check, so the freshest run the check can ever see is
     # yesterday's — 17-23 h old on a good day, 41-47 h after ONE missed day.
