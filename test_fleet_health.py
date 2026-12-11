@@ -222,9 +222,6 @@ class TestRosterGuards(unittest.TestCase):
                                 "11-17 09:07 ok · 0 open of 0 flags · 0 apps checked",
                                 "11-15 10:20 FAILED 2 app(s) unreachable · 0 open of 0 flags · 1 apps checked", "11-15 18:07 thinklab mwhyqam3-1: fix session 1 starts",
                                 "11-15 18:37 busy", "Traceback (most recent call last):"]),
-            "midterms-odds": (["posted | D sweep 66% ▼1 · R Senate + D House 26% · Midterms", "done | D sweep 70% · Midterms"],
-                              ["post failed | D sweep 66% · Midterms", "polymarket read failed: HTTP Error 503",
-                               "state El-Sayed → Rogers"]),
         }
         for prefix, (good, bad) in shapes.items():
             r = self._row(prefix)
@@ -233,7 +230,6 @@ class TestRosterGuards(unittest.TestCase):
                 self.assertRegex(line, r["last_line"])
             for line in bad:
                 self.assertIsNone(re.search(r["last_line"], line), line)
-        self.assertEqual(self._row("midterms-mi-flip")["label"], "com.jalal.midterms-mi-flip")
         screen = self._row("deals-board (screen")  # login-only site: without the bypass every read is Vercel's login page
         self.assertEqual((screen["probe"], screen["bypass_env"], screen["expect_items"]), ("freshness", "DEALS_VERCEL_BYPASS", ["deals-feed"]))
 

@@ -2025,10 +2025,8 @@ FLEET = [
     # max_age_h 96, not 36: a MISS on one property is normal and self-heals,
     # and both stamps are date-only (they parse as midnight, so a normal
     # morning already reads ~29 h). 96 fires on ~3 dead nights, not on one.
-    {"name": "dhaka-hotels (nightly award-rate research)", "feeds_screen": True, "screen_side": True, "screen_repo": "dhaka-flights", "repo": None,
-     "probe": "web_fresh",
-     "url": "https://dhaka-flights.vercel.app/hotel_rates.json", "bypass_env": "DHAKA_VERCEL_BYPASS",
-     "json_key": "checked", "rows_key": "rows", "max_age_h": 96},
+    # dhaka-hotels ROW RETIRED 2026-12-10 with its job (Jalal: retire; flights + hotel are booked).
+    # com.jalal.dhaka-flights and com.jalal.dhaka-hotels booted out, plists → .plist.retired.
     # carmax-scraper + leasehackr-scraper — ROWS RETIRED 2026-12-10 (Jalal: "useless
     # now, I am getting the Tesla"). com.jalal.carmax booted out, plist →
     # .plist.retired; leasehackr daily_scraper.yml + weekly_scraper.yml + both
@@ -2560,6 +2558,8 @@ FLEET = [
     # frozen API leaves the frontend rendering a stale page at HTTP 200.
     {"name": "NUTS (trading signal API)", "feeds_screen": True, "screen_side": True, "repo": "NUTS",
      "probe": "nuts",
+     # 10 Dec 2026: com.jalal.nuts-compute-344 retired (main-match-344 reads 3:44 on the engine), so no 3:44 check.
+     "read344_since": "2999-01-01",
      "url": "https://ju9t7h8903.execute-api.us-east-1.amazonaws.com/evaluate"},
     # nuts-sooty, NOT nuts.vercel.app — that is an unrelated old app that would
     # serve a cheerful 200 forever (see reference-nuts-algo).
@@ -2571,10 +2571,8 @@ FLEET = [
     # nuts-radar's risk is not uptime, it is a stale copy of NUTS's tree shape
     # silently reporting the wrong consequences — so this runs the repo's own
     # selfcheck.js against live /evaluate. See probe_nuts_radar.
-    {"name": "nuts-radar (catalyst board)", "feeds_screen": True, "screen_side": True, "repo": "nuts-radar",
-     "probe": "nuts_radar", "url": "https://nuts-radar.vercel.app",
-     "repo_dir": "~/PycharmProjects/nuts-radar",
-     "catalysts_url": "https://nuts-radar.vercel.app/catalysts.json"},
+    # nuts-radar (catalyst board) ROW RETIRED 2026-12-10 with its 04:30 job com.jalal.nuts-radar
+    # (Jalal: retire; catalysts were cut from Algos on 4 Dec). The Tranche tab rows below stay.
     # health-hub (Jalal's health app, 2026-08-26): the tick loop IS the product —
     # med nags, eating-window alerts and fridge prompts all ride on it, and a
     # web_200 would stay green with the scheduler dead. /api/health exposes
@@ -2917,17 +2915,7 @@ FLEET = [
     # midterms (2026-10-31): ~/.local/bin/midterms-odds. Daily 06:40 posts the brief line; after the race is
     # settled it prints "done | …". "polymarket read failed" still ends on "posted | ⚠️ couldn't read Polymarket":
     # he sees that on the brief, so it is not a silent failure.
-    {"name": "midterms-odds (06:40 brief line)", "repo": None,
-     "probe": "log_tail", "path": "~/Library/Logs/midterms-odds.log",
-     "last_line": r"^(posted|done) \| \S", "max_age_h": 26,
-     "outcomes": {"src": "~/.local/bin/midterms-odds", "verb_re": r'(?:print\(|else )"([a-z][a-z ]*[a-z])',
-                  "ok": {"posted": "posted | D sweep 70% ▲1 · R Senate + D House 24% · MI El-Sayed 80% ▲3 · Midterms",
-                         "done": "done | D sweep 70% · R Senate + D House 24% · Midterms"},
-                  "not_ok": ["post failed", "polymarket read failed",
-                             "state"]}},  # state = the --flip job's line, which has its own log
-    {"name": "midterms-mi-flip (Michigan Senate leader flip, every 15 min)", "repo": None,
-     "probe": "launchd_exit", "label": "com.jalal.midterms-mi-flip",
-     "weak_ok": "prints only when the leader flips, so there is no success line; a crash leaves exit 1 until a clean run 15 min later"},
+    # midterms-odds + midterms-mi-flip ROWS RETIRED 2026-12-10 with their jobs (election was 3 Nov).
     # chess-review (2026-11-02): ~/.local/bin/chess-review, every 15 min; opens a coach review session after a play.
     {"name": "chess-review (coach review after each play, every 15 min)", "repo": None,
      "probe": "launchd_exit", "label": "com.jalal.chess-review",
