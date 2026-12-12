@@ -3228,6 +3228,14 @@ FLEET = [
      "probe": "log_tail", "path": "~/Library/Logs/facts-sync.log",
      "last_line": r"^\d{4}-\d\d-\d\dT[\d:]+Z backup: .*DRILL OK vault \d+ lines, snapshot \d+ docs",
      "max_age_h": 26},
+    # Form Filler keeper (12 Dec 2026, his ask: "make sure it's constantly updating itself"). facts-sync calls
+    # ~/.local/bin/form-keeper after its backup: a Claude window reads new mail, Drive files, Notion edits and
+    # the vault, queues new facts for the app and flags out-of-date wording as Sense check items. It logs one
+    # line a night. "keeper: FAILED ..." or a stale log = red.
+    {"name": "form-keeper (Form Filler keeps itself up to date)", "repo": None,
+     "probe": "log_tail", "path": "~/Library/Logs/form-keeper.log",
+     "last_line": r"^\d{4}-\d\d-\d\dT[\d:]+Z keeper: OK read mail \d+ drive \d+ notion \d+ · fields read [1-9]\d* · facts queued \d+ · flags \d+",
+     "max_age_h": 26},
     # The bookshelf bot logs a heartbeat line every hour with its failed polls in a row. Its own
     # watchdog restarts a pass stuck 2 h, so 3.5 h without a heartbeat = the watchdog failed too.
     {"name": "aoife-bookshelf-bot (hourly heartbeat, polls OK)", "repo": None,

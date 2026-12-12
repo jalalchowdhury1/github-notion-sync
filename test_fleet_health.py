@@ -171,6 +171,17 @@ class TestRosterGuards(unittest.TestCase):
                     "cards-backup: cards:state holds an empty collection"):
             self.assertIsNone(re.search(r["last_line"], bad))
 
+    def test_form_keeper_row_reads_the_ok_line(self):
+        import re
+        r = self._row("form-keeper")
+        self.assertEqual(r["probe"], "log_tail")
+        self.assertLessEqual(r["max_age_h"], 26)
+        self.assertRegex("2026-12-12T17:05:00Z keeper: OK read mail 4 drive 2 notion 1 \u00b7 fields read 131 \u00b7 facts queued 0 \u00b7 flags 0", r["last_line"])
+        for bad in ("2026-12-12T17:05:00Z keeper: FAILED no done file (window died or 25 min passed)",
+                    "2026-12-12T17:05:00Z keeper: OK read mail 4 drive 2 notion 1 \u00b7 fields read 0 \u00b7 facts queued 0 \u00b7 flags 0",
+                    "2026-12-12T17:05:00Z keeper: OK read mail 4 drive 2 notion 1 \u00b7 facts queued 0 \u00b7 flags 0"):
+            self.assertIsNone(re.search(r["last_line"], bad))
+
     def test_facts_sync_row_reads_the_drill_ok_line(self):
         # 2026-11-23: a bare file_mtime row tripped the roster lint and froze health.json for 30 h.
         import re
