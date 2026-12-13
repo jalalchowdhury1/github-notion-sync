@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-11 05:02",
+ "updated": "2026-12-13 05:01",
  "jobs": [
   {
    "key": "com.jalal.aaii-macromicro",
@@ -9,6 +9,16 @@
    "mechanism": "launchd com.jalal.aaii-macromicro → ~/.nvm/versions/node/v24.15.0/bin/node",
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
    "logs": "~/Library/Logs/aaii-macromicro.out.log",
+   "notes": ""
+  },
+  {
+   "key": "com.jalal.algos-ask",
+   "title": "com.jalal.algos-ask",
+   "when": "—",
+   "frequency": "Always on",
+   "mechanism": "launchd com.jalal.algos-ask → ~/.local/bin/algos-ask",
+   "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
+   "logs": "~/Library/Logs/algos-ask.log",
    "notes": ""
   },
   {
