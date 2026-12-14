@@ -1330,6 +1330,12 @@ class CardWindow(unittest.TestCase):
     def test_no_card_at_all_lately_still_dies(self):
         self.assertFalse(self._check_late_queue(card_hours_ago=30, queued_hours_ago=7))
 
+    def test_stamp_age_is_eastern_on_a_utc_runner(self):
+        """14 Dec 2026: runner at 04:18 UTC read the 07:05 ET card as 21 h old (limit 20)."""
+        utc = datetime.timezone.utc
+        age = self.nh._stamp_age_hours("2026-12-13 07:05", datetime.datetime(2026, 12, 14, 4, 18, tzinfo=utc))
+        self.assertAlmostEqual(age, 16.2, places=1)
+
     def test_window_clock_is_eastern(self):
         utc = datetime.timezone.utc
         self.assertTrue(self.nh._card_window_open(datetime.datetime(2026, 9, 28, 12, 37, tzinfo=utc)))   # 08:37 EDT

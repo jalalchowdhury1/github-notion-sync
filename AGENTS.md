@@ -50,6 +50,8 @@ zero rows.
                 going out). A card that is only LATE (10:00 ET window still open,
                 stamp exactly one day old) is not judged until the next check.
                 Nor is an item queued AFTER today's card (re-run, 23 Nov): it rides the next.
+              · every stamp is Eastern wall time: ages are measured on an Eastern clock
+                (`_stamp_age_hours`), never a naive now() (UTC runner = +5 h, false red 14 Dec).
             Then stamps Health / Health checked / Health note on each repo's Notion row.
 ```
 

@@ -16,6 +16,8 @@ jobs:
     name: Stamp health.json into the Notion repos table
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      TZ: America/New_York   # stamps are Eastern wall time; a UTC clock aged them 5 h (14 Dec 2026)
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6

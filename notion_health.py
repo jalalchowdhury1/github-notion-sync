@@ -62,7 +62,11 @@ def _card_window_open(now_utc=None) -> bool:
     return (et.hour, et.minute) < CARD_WINDOW_END_ET
 
 
-def _stamp_age_hours(checked: str) -> float:
+def _stamp_age_hours(checked: str, now_utc=None) -> float:
+    """Age of a zoneless stamp. Every stamp here (health.json, health-hub) is US
+    Eastern wall time; the Actions runner's clock is UTC, so a naive now() made
+    each stamp look 4-5 h older (14 Dec 2026: a 16 h-old card judged 21 h, false
+    FLEET WATCHDOG). Always measure against Eastern wall time."""
     for fmt, n in (("%Y-%m-%d %H:%M", 16), ("%Y-%m-%d", 10)):
         try:
             when = datetime.datetime.strptime(checked[:n], fmt)
@@ -71,7 +75,10 @@ def _stamp_age_hours(checked: str) -> float:
             continue
     else:
         raise ValueError(f"unparseable 'checked' value {checked!r}")
-    return (datetime.datetime.now() - when).total_seconds() / 3600
+    from zoneinfo import ZoneInfo
+    now_utc = now_utc or datetime.datetime.now(datetime.timezone.utc)
+    now_et = now_utc.astimezone(ZoneInfo("America/New_York")).replace(tzinfo=None)
+    return (now_et - when).total_seconds() / 3600
 
 
 # Telegram Inbox relay (health-hub, Vercel — not the Mac): the same request, turned into a doorbell + card.
