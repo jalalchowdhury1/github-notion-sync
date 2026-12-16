@@ -2685,6 +2685,12 @@ FLEET = [
     {"name": "later-jar (screen serves a fresh YNAB copy)", "repo": "later-jar",
      "probe": "freshness", "url": "https://later-jar.vercel.app/api/freshness",
      "expect_items": ["ynab-jars"]},
+    # chess blunders (2026-12-16): launchd com.jalal.chess-games (05:30) runs Stockfish over his real chess.com
+    # games and writes the list Sparring's Blunders drill shows (opening-coach api/blunders.js, KV
+    # opening-coach:blun). It writes every night, new games or not. Red when the served list is > 30 h old.
+    {"name": "chess blunders (Sparring serves last night's game review)", "repo": "opening-coach",
+     "probe": "freshness", "url": "https://opening-coach.vercel.app/api/freshness",
+     "expect_items": ["blunders"]},
     # algos (2026-12-04): Jalal's one Composer dashboard. Every card is a relayed copy of a feed the
     # Mac or the night shift writes (own, split, centred, night-shift KV, this health file). Catalysts cut
     # for good 4 Dec (algos 3d1ad4e, his call). test_algos_row_matches_the_sites_freshness_parts pins this list.
