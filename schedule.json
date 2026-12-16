@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-15 06:31",
+ "updated": "2026-12-16 05:02",
  "jobs": [
   {
    "key": "com.jalal.aaii-macromicro",
@@ -129,6 +129,16 @@
    "mechanism": "launchd com.jalal.changedetection → ~/.local/share/changedetection/.venv/bin/changedetection.io",
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
    "logs": "~/Library/Logs/changedetection.log",
+   "notes": ""
+  },
+  {
+   "key": "com.jalal.chess-games",
+   "title": "com.jalal.chess-games",
+   "when": "5:30 AM",
+   "frequency": "Daily",
+   "mechanism": "launchd com.jalal.chess-games → ~/.local/bin/chess-games",
+   "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
+   "logs": "~/Library/Logs/chess-games.log",
    "notes": ""
   },
   {
