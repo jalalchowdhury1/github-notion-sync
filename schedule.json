@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-17 06:32",
+ "updated": "2026-12-18 05:01",
  "jobs": [
   {
    "key": "com.jalal.aaii-macromicro",
@@ -134,7 +134,7 @@
   {
    "key": "com.jalal.chess-games-live",
    "title": "com.jalal.chess-games-live",
-   "when": "12:10 AM (retries 12:40 AM)",
+   "when": "every 5 min, 12:00 AM–12:55 AM",
    "frequency": "Daily",
    "mechanism": "launchd com.jalal.chess-games-live → ~/.local/bin/chess-games",
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
@@ -204,7 +204,7 @@
   {
    "key": "com.jalal.davidson-ys-watch",
    "title": "com.jalal.davidson-ys-watch",
-   "when": "every 6 h, 1:17 AM–7:17 PM",
+   "when": "12:17 AM",
    "frequency": "Daily",
    "mechanism": "launchd com.jalal.davidson-ys-watch → ~/.local/bin/davidson-ys-watch.sh",
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
