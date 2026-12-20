@@ -182,6 +182,16 @@ class TestRosterGuards(unittest.TestCase):
                     "2026-12-12T17:05:00Z keeper: OK read mail 4 drive 2 notion 1 \u00b7 facts queued 0 \u00b7 flags 0"):
             self.assertIsNone(re.search(r["last_line"], bad))
 
+    def test_trip_keeper_row_reads_the_ok_line(self):
+        import re
+        r = self._row("trip-keeper")
+        self.assertEqual(r["probe"], "log_tail")
+        self.assertLessEqual(r["max_age_h"], 12)
+        self.assertRegex("2026-12-20T01:01:54Z trip: OK threads 4 \u00b7 new mail 0 \u00b7 alerts 0 \u00b7 notion edits 0 \u00b7 site edits 0 \u00b7 drafts 0", r["last_line"])
+        for bad in ("2026-12-20T01:01:54Z trip: FAILED no done file (window died or 25 min passed)",
+                    "2026-12-20T01:01:54Z trip: OK"):
+            self.assertIsNone(re.search(r["last_line"], bad))
+
     def test_facts_sync_row_reads_the_drill_ok_line(self):
         # 2026-11-23: a bare file_mtime row tripped the roster lint and froze health.json for 30 h.
         import re

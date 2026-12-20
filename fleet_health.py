@@ -3242,6 +3242,14 @@ FLEET = [
      "probe": "log_tail", "path": "~/Library/Logs/form-keeper.log",
      "last_line": r"^\d{4}-\d\d-\d\dT[\d:]+Z keeper: OK read mail \d+ drive \d+ notion \d+ · fields read [1-9]\d* · facts queued \d+ · flags \d+",
      "max_age_h": 26},
+    # Trip watcher (19 Dec 2026, his ask: "keep an eye on everything ... inform me right away"). launchd
+    # com.jalal.trip-keeper runs ~/.local/bin/trip-keeper at 07:00, 12:00, 17:00 and 21:30: a Claude window reads
+    # the travel mail threads he is waiting on, keeps the trip page and its log current and rings Alerts on news.
+    # One log line a run; the longest gap is 9.5 h. "trip: FAILED ..." or a stale log = red. Retire after 8 Feb 2027.
+    {"name": "trip-keeper (watches travel mail, 4 runs a day)", "repo": None,
+     "probe": "log_tail", "path": "~/Library/Logs/trip-keeper.log",
+     "last_line": r"^\d{4}-\d\d-\d\dT[\d:]+Z trip: OK (?:threads \d+ · new mail \d+ · alerts \d+ · notion edits \d+ · site edits \d+ · drafts \d+|trip over)",
+     "max_age_h": 12},
     # The bookshelf bot logs a heartbeat line every hour with its failed polls in a row. Its own
     # watchdog restarts a pass stuck 2 h, so 3.5 h without a heartbeat = the watchdog failed too.
     {"name": "aoife-bookshelf-bot (hourly heartbeat, polls OK)", "repo": None,
