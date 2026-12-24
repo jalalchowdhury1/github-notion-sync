@@ -341,7 +341,7 @@ def probe_launchd_exit(label, **_):
     return _not_loaded_result(label)
 
 
-def probe_launchd_running(label, **_):
+def probe_launchd_running(label, error_log=None, **_):
     """An always-on daemon is actually ALIVE right now, not merely registered.
 
     `launchd_exit` is the wrong tool for a KeepAlive daemon: its second column
@@ -354,6 +354,9 @@ def probe_launchd_running(label, **_):
     holding the Mac out of sleep, and if it dies every overnight job in this
     roster silently stops happening. Nothing here noticed that, which made it
     the highest-leverage missing probe in the fleet.
+
+    error_log (24 Dec 2026): the log of a loop that catches its own errors and lives on ('MM-DD HH:MM:SS error ...',
+    local time). An error in each of the last three 5-minute stretches is a fault; a shorter blip is not.
     """
     p = subprocess.run(["launchctl", "list"], capture_output=True, text=True,
                        timeout=15)
@@ -365,6 +368,11 @@ def probe_launchd_running(label, **_):
             pid, code = parts[0], parts[1]
             if pid == "-":
                 return False, f"NOT RUNNING (loaded, last exit {code})"
+            if error_log:
+                errs = {l[:11] for l in _read(os.path.expanduser(error_log)).splitlines() if l[14:21] == " error "}
+                ago = lambda m: time.strftime("%m-%d %H:%M", time.localtime(time.time() - m * 60))
+                if all(any(ago(m) in errs for m in range(b, b + 5)) for b in (0, 5, 10)):
+                    return False, f"alive, pid {pid}, but only logging errors for 10+ min"
             return True, f"alive, pid {pid}"
     return _not_loaded_result(label)
 
@@ -1633,7 +1641,7 @@ def probe_log_block(log_path, block_re, log_grep, max_age_h, fail_grep=None,
     return True, f"clean run {age/24:.1f}d ago"
 
 
-def probe_log_tail(path, last_line, max_age_h, grace_min=0, grace_lines=12, grace_unless=None, slot_et=None, now=None, **_):
+def probe_log_tail(path, last_line, max_age_h, grace_min=0, grace_lines=12, grace_unless=None, slot_et=None, min_share=None, now=None, **_):
     """Fresh log whose LAST non-empty line is a success shape.
 
     For a job that prints a one-line outcome but no timestamp (tranche-nag:
@@ -1658,6 +1666,8 @@ def probe_log_tail(path, last_line, max_age_h, grace_min=0, grace_lines=12, grac
     already due: a missed 15:44 left the 12:44 "not today's slot" line last, and the 98 h max age kept
     the row green for days. The day's last slot is due sooner, before the trade, as the site grades it.
     A date with no time ('ok DATE already read') covers that whole day.
+
+    min_share (24 Dec 2026): last_line's two groups are done and total; a finished run below this share is a failure.
     """
     # {today_ymd} (round 8): for a job that writes one log per day, e.g.
     # dhaka-yearly's data/run-20260928.log.
@@ -1697,6 +1707,8 @@ def probe_log_tail(path, last_line, max_age_h, grace_min=0, grace_lines=12, grac
                 return True, (f"written {age*60:.0f}min ago, mid-run; "
                               f"last finished {hit[:40]!r}")
         return False, f"written {age:.0f}h ago but last line is not a success: {last[:90]!r}"
+    if min_share and (m := re.search(last_line, last)) and int(m[1]) < min_share * int(m[2]):
+        return False, f"only {m[1]} of {m[2]} read"
     if slot_et:
         due = _weekday_slot_due(*slot_et, now=now)
         m = re.search(r"(\d{4}-\d\d-\d\d)(?:[ T](\d\d:\d\d))?", last)
@@ -3230,6 +3242,22 @@ FLEET = [
                  "changed a line main-match-engine.js swaps (A1-A4): update the anchor, never edit engine.js. Composer 401/403 = the key in "
                  "composer-auto-research .env (tell him). 'gist edit failed' = gh login. 'NYSE calendar says today closes' = extend "
                  "HOLIDAYS/HALF in main-match.py."},
+    # algos-watch (24 Dec 2026): Tue-Sat 07:05, ~10 min; the Compare page's feed. 'ok DATE' names the newest close in the feed, so
+    # slot_et asks for each market day's close by 08:35 the next morning (00:00 + 1955 min); a holiday or weekend asks for none.
+    # Worst healthy gap: Saturday 07:15 -> Tuesday 07:15 = 72 h. The site's /api/freshness has no item for this feed yet.
+    {"name": "algos-watch (Compare page feed, his book v his watchlist)", "feeds_screen": True, "screen_repo": "algos", "repo": None,
+     "probe": "log_tail", "path": "~/Library/Logs/algos-watch.log",
+     "last_line": r"^ok \d{4}-\d\d-\d\d · (\d+) of ([1-9]\d*) read · \d+ skipped$", "min_share": 0.5,
+     "max_age_h": 74, "grace_min": 20, "slot_et": (["00:00"], 1955, 1955),
+     "fix_note": "script ~/.local/bin/algos-watch.py. 'the 00:00 ET run due DATE is missing' = the feed lacks DATE's close: the 07:05 "
+                 "job did not run, or Composer served an old close. 'Main or Opposite 3 was not read' = Composer did not answer. "
+                 "Composer 401/403 = the key in composer-auto-research .env (tell him). A few skipped algos are normal, the page counts them; "
+                 "'only N of M read' = under half answered."},
+    # algos-ask (24 Dec 2026): a KeepAlive loop that logs only questions and errors: a quiet log is healthy, one that errors for 10+ min is not.
+    {"name": "algos-ask (question relay for the Ask panel)", "repo": None,
+     "probe": "launchd_running", "label": "com.jalal.algos-ask", "error_log": "~/Library/Logs/algos-ask.log",
+     "fix_note": "script ~/.local/bin/algos-ask relay, log ~/Library/Logs/algos-ask.log (ids and error names only). 'only logging errors' = "
+                 "alive but cut off from the site's queue: URLError = no network, HTTPError 401 or ValueError = its KV key or URL."},
     # own-watch-drill (29 Nov 2026, his "do all 5"): Sunday 07:10, breaks own-watch one way at a time on a scratch copy
     # (Composer down -> backup engine, damaged state, changed runner tree, one home down, both down) and asks the site once
     # that it refuses a feed with a wrong key (the real key is proven by the daily job's own push). Sends nothing, never calls Composer. A failed drill ends `failed: <names>`.

@@ -738,6 +738,82 @@ class AlgosLiveSlotsTest(unittest.TestCase):
         self.assertEqual([self._orig(d) for d in ("2026-12-23", "2026-12-24", "2026-12-25")], ["16:00", "13:00", None])
 
 
+class AlgosWatchAndAskTest(unittest.TestCase):
+    """2026-12-24: the Compare page's feed job and the Ask relay had no row, so either could stop unseen."""
+
+    def setUp(self):
+        self._orig = fh._nyse_close, fh.subprocess.run
+        fh._nyse_close = lambda d: {"2026-12-24": "13:00", "2026-12-25": None}.get(d, "16:00")
+
+    def tearDown(self):
+        fh._nyse_close, fh.subprocess.run = self._orig
+
+    @staticmethod
+    def _row(name):
+        return next(r for r in fh.FLEET if r["name"].startswith(name))
+
+    def _probe(self, text, now, age_min=60):
+        p = os.path.join(tempfile.mkdtemp(), "watch.log")
+        Path(p).write_text(text + "\n")
+        os.utime(p, (time.time() - age_min * 60,) * 2)
+        et = datetime.timezone(datetime.timedelta(hours=-5))
+        return fh.probe_log_tail(**dict(self._row("algos-watch ("), path=p, now=datetime.datetime(*now, tzinfo=et)))
+
+    def _green(self, day, now):
+        return self._probe(f"ok {day} · 140 of 140 read · 0 skipped", now)[0]
+
+    def test_a_missed_morning_goes_red(self):
+        self.assertTrue(self._green("2026-12-22", (2026, 12, 24, 8, 34)))      # Wednesday's close is due 08:35 Thursday
+        self.assertFalse(self._green("2026-12-22", (2026, 12, 24, 8, 35)))
+        self.assertTrue(self._green("2026-12-23", (2026, 12, 24, 23, 0)))
+
+    def test_half_day_christmas_and_weekend(self):
+        self.assertFalse(self._green("2026-12-23", (2026, 12, 25, 9, 0)))      # the half day's close still counts
+        for now in ((2026, 12, 25, 9, 0), (2026, 12, 26, 9, 0), (2026, 12, 27, 9, 0), (2026, 12, 28, 9, 0), (2026, 12, 29, 6, 30)):
+            self.assertTrue(self._green("2026-12-24", now), now)               # no close on the 25th, 26th or 27th
+        self.assertFalse(self._green("2026-12-24", (2026, 12, 29, 9, 0)))      # Monday's is due
+
+    def test_a_long_weekend_fits_the_max_age(self):
+        ok = "ok 2026-12-24 · 140 of 140 read · 0 skipped"
+        self.assertTrue(self._probe(ok, (2026, 12, 29, 7, 15), age_min=73 * 60)[0])
+        self.assertFalse(self._probe(ok, (2026, 12, 29, 7, 15), age_min=75 * 60)[0])
+
+    def test_a_run_under_way_is_green_and_a_failed_one_is_red(self):
+        ok = "ok 2026-12-22 · 140 of 140 read · 0 skipped"
+        half = "\n".join(f"{n} of 140 · {n + 1} read · 0 skipped" for n in range(0, 121, 20))
+        self.assertTrue(self._probe(f"{ok}\n{half}", (2026, 12, 24, 7, 14), age_min=1)[0])
+        self.assertFalse(self._probe(f"{ok}\n{half}", (2026, 12, 24, 9, 0))[0])                 # it died half way
+        self.assertFalse(self._probe(f"{ok}\nRuntimeError: Main or Opposite 3 was not read", (2026, 12, 24, 8, 0))[0])
+
+    def test_under_half_read_is_red(self):
+        for n, green in ((0, False), (1, False), (69, False), (70, True), (133, True)):
+            self.assertEqual(self._probe(f"ok 2026-12-23 · {n} of 140 read · {140 - n} skipped", (2026, 12, 24, 9, 0))[0], green, n)
+
+    def test_a_composer_error_names_no_tree_in_the_public_file(self):
+        err = "requests.exceptions.HTTPError: 403 Client Error: Forbidden for url: https://api.example.trade/api/v1/symphonies/SECRETID/score"
+        ok, detail = self._probe(err, (2026, 12, 24, 9, 0))
+        self.assertFalse(ok)
+        self.assertNotIn("SECRET", fh._public_detail(detail))
+
+    def test_a_dead_ask_relay_goes_red(self):
+        r = self._row("algos-ask (")
+        for pid, green in (("412", True), ("-", False)):
+            fh.subprocess.run = lambda *a, **k: fh.subprocess.CompletedProcess(a, 0, f"{pid}\t-15\tcom.jalal.algos-ask\n", "")
+            self.assertEqual(fh.PROBE_FNS[r["probe"]](**dict(r, error_log=None))[0], green)
+
+    def test_an_ask_relay_that_only_errors_goes_red(self):
+        r = dict(self._row("algos-ask ("), error_log=os.path.join(tempfile.mkdtemp(), "ask.log"))
+        fh.subprocess.run = lambda *a, **k: fh.subprocess.CompletedProcess(a, 0, "412\t0\tcom.jalal.algos-ask\n", "")
+        at = lambda m, what: time.strftime("%m-%d %H:%M:%S", time.localtime(time.time() - m * 60)) + f" {what}\n"
+        err = "error URLError <urlopen error [Errno 8] nodename nor servname provided, or not known>"
+        for ages, what, green in ((range(14, -1, -1), err, False), (range(3, -1, -1), err, True),            # an outage, a blip
+                                  (range(60, 20, -1), err, True), (range(14, -1, -1), "question ab working", True)):   # healed, busy
+            Path(r["error_log"]).write_text("".join(at(m, what) for m in ages))
+            ok, detail = fh.PROBE_FNS[r["probe"]](**r)
+            self.assertEqual(ok, green, (ages, what))
+            self.assertNotIn("urlopen", detail)
+
+
 class MainMatchCauseTest(unittest.TestCase):
     """2026-12-24: a miss of Composer's last close with no tie to blame is a fault; the other causes are the answer."""
 
