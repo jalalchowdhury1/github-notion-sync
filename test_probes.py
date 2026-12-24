@@ -1669,6 +1669,27 @@ class ServedFreshness(unittest.TestCase):
         self.assertTrue(self.grade([{"name": "c", "inputAgeH": 1, "servedAgeH": 30, "graceH": 3}])[0])
         self.assertFalse(self.grade([{"name": "c", "inputAgeH": 4, "servedAgeH": 30, "graceH": 3}])[0])
 
+    def test_the_live_reads_are_graded_apart_from_the_rest(self):
+        # 24 Dec: one Algos row held an overnight red, so a wrong live number opened no fix session.
+        rest, live = (next(r for r in fh.FLEET if r["name"].startswith(n)) for n in ("algos (screen serves", "algos reads today ("))
+        fresh = {n: {"name": n, "inputAgeH": None, "servedAgeH": 0, "graceH": 0, "maxAgeH": 0}
+                 for n in rest["expect_items"] + live["only_items"]}
+
+        def old(n):
+            return {**fresh, n: {**fresh[n], "servedAgeH": None}}
+
+        def both(items):
+            return tuple(self.grade(list(items.values()), **{k: r[k] for k in ("expect_items", "only_items", "skip_items") if k in r})[0]
+                         for r in (rest, live))
+        self.assertEqual(both(fresh), (True, True))
+        self.assertEqual(both(old("headline")), (False, True))
+        for n in live["only_items"]:
+            self.assertEqual(both(old(n)), (True, False), n)
+            self.assertEqual(both({k: v for k, v in fresh.items() if k != n}), (True, False), n)     # dropped = red
+        self.assertEqual(both({**old("headline"), "sanity": old("sanity")["sanity"]}), (False, False))
+        self.assertEqual(both({k: v for k, v in fresh.items() if k != "months"}), (False, True))
+        self.assertEqual(both({**fresh, "new": {**fresh["sanity"], "name": "new", "servedAgeH": None}}), (False, True))   # in neither list
+
     def test_input_but_nothing_served_red_no_input_green(self):
         self.assertFalse(self.grade([{"name": "c", "inputAgeH": 5, "servedAgeH": None, "graceH": 3}])[0])
         self.assertTrue(self.grade([{"name": "c", "inputAgeH": None, "servedAgeH": None, "graceH": 3}])[0])

@@ -38,6 +38,7 @@ Reliability rules (the full reference is AGENTS.md §1):
 Stdlib only (+ the gh CLI and git, both already on the Mac).
 """
 
+import ast
 import datetime
 import json
 import os
@@ -1652,10 +1653,11 @@ def probe_log_tail(path, last_line, max_age_h, grace_min=0, grace_lines=12, grac
     (dhaka-yearly: "NIGHTLY ..."). Grace is for mid-run tails only; a finished
     failure right after an earlier success must not borrow that success.
 
-    slot_et (2026-12-09): ("HH:MM", grace_min) for a job launchd fires every weekday at
-    that ET time (main-match-344: 15:44). The last line's stamp must be from the newest
-    weekday slot whose grace is up: a missed 15:44 left the 12:44 "not today's slot"
-    line last, and the 98 h max age kept the row green for days.
+    slot_et (2026-12-09, a list since 24 Dec): (["HH:MM", ...], grace_min, last_min) for a job launchd
+    fires at those ET times (_weekday_slot_due). The last line's stamp must be from the newest slot
+    already due: a missed 15:44 left the 12:44 "not today's slot" line last, and the 98 h max age kept
+    the row green for days. The day's last slot is due sooner, before the trade, as the site grades it.
+    A date with no time ('ok DATE already read') covers that whole day.
     """
     # {today_ymd} (round 8): for a job that writes one log per day, e.g.
     # dhaka-yearly's data/run-20260928.log.
@@ -1693,21 +1695,34 @@ def probe_log_tail(path, last_line, max_age_h, grace_min=0, grace_lines=12, grac
         return False, f"written {age:.0f}h ago but last line is not a success: {last[:90]!r}"
     if slot_et:
         due = _weekday_slot_due(*slot_et, now=now)
-        m = re.search(r"(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d)", last)
-        if not m or f"{m[1]} {m[2]}" < due:
-            return False, f"the {slot_et[0]} ET run due {due} is missing: last line {last[:60]!r}"
+        m = re.search(r"(\d{4}-\d\d-\d\d)(?:[ T](\d\d:\d\d))?", last)
+        if not m or f"{m[1]} {m[2] or '24:00'}" < due:
+            return False, f"the {due[-5:]} ET run due {due} is missing: last line {last[:60]!r}"
     return True, f"written {age:.0f}h ago, ended {last[:40]!r}"
 
 
-def _weekday_slot_due(hhmm, grace_min, now=None):
-    """'YYYY-MM-DD HH:MM' (ET) of the newest weekday slot at hhmm whose grace_min is up at `now`."""
+def _nyse_close(day):
+    """'16:00', '13:00' on a half-day, None on a holiday: main-match.py's own dates, the ones the job runs on
+    (read, not imported: that file loads the whole engine)."""
+    src = _read(os.path.expanduser("~/.local/bin/main-match.py"))
+    holidays, half = (ast.literal_eval(re.search(rf"^{n} = (\{{.*?\}})", src, re.M | re.S)[1]) for n in ("HOLIDAYS", "HALF"))
+    return None if day in holidays else "13:00" if day in half else "16:00"
+
+
+def _weekday_slot_due(slots, grace_min, last_min, now=None):
+    """'YYYY-MM-DD HH:MM' (ET) of the newest slot already due at `now`: a slot is due grace_min on, the day's last one
+    last_min on. Only the slots before that day's NYSE close count, none on a holiday or a weekend."""
     from zoneinfo import ZoneInfo
     now = (now or datetime.datetime.now(datetime.timezone.utc)).astimezone(ZoneInfo("America/New_York"))
-    h, mi = map(int, hhmm.split(":"))
-    t = now.replace(hour=h, minute=mi, second=0, microsecond=0)
-    while t.weekday() > 4 or t + datetime.timedelta(minutes=grace_min) > now:
-        t -= datetime.timedelta(days=1)
-    return t.strftime("%Y-%m-%d %H:%M")
+    up_to = lambda m: (now - datetime.timedelta(minutes=m)).strftime("%Y-%m-%d %H:%M")
+    day = now.date()
+    while True:
+        close = (_nyse_close(str(day)) if day.weekday() < 5 else None) or ""
+        todays = [f"{day} {s}" for s in slots if s < close]
+        due = [s for s in todays if s <= up_to(last_min if s == todays[-1] else grace_min)]
+        if due:
+            return due[-1]
+        day -= datetime.timedelta(days=1)
 
 
 def probe_bot_selftest(url, secret_env, **_):
@@ -1794,7 +1809,7 @@ def probe_web_render(url, expect_text, **_):
     return True, f"rendered with no JS errors, {expect_text!r} on the page"
 
 
-def probe_freshness(url, expect_items=None, bypass_env=None, **_):
+def probe_freshness(url, expect_items=None, only_items=None, skip_items=(), bypass_env=None, **_):
     """Served-data freshness, contract v1 (2026-10-02): grade what the SCREEN serves.
 
     Born from aoife-typing: its coach wrote a fresh mission every 15 min (log_tail
@@ -1808,6 +1823,8 @@ def probe_freshness(url, expect_items=None, bypass_env=None, **_):
     logic cannot mark itself green. Red when an input is past its grace and the
     served copy is older than it, or when servedAgeH passes maxAgeH.
     expect_items: names that must be present (a renamed or dropped item is red).
+    only_items (2026-12-24): grade just these, each must be present. skip_items: leave these to another
+    row; an item in neither list is graded here, so a new one is never unwatched.
     bypass_env: as probe_web_fresh, for login-only Vercel sites."""
     req = urllib.request.Request(url)
     if bypass_env:
@@ -1822,12 +1839,14 @@ def probe_freshness(url, expect_items=None, bypass_env=None, **_):
     if data.get("v") != 1 or not isinstance(items, list) or not items:
         return False, f"not a freshness v1 reply: {str(data)[:120]}"
     names = {str(i.get("name")) for i in items if isinstance(i, dict)}
-    missing = sorted(set(expect_items or ()) - names)
+    missing = sorted(set(only_items or expect_items or ()) - names)
     if missing:
         return False, f"freshness item(s) missing: {', '.join(missing)}"
     bad, good = [], []
     for i in items:
         name, inp, srv = i.get("name"), i.get("inputAgeH"), i.get("servedAgeH")
+        if name in skip_items or (only_items and name not in only_items):
+            continue
         grace, cap = float(i.get("graceH") or 0), i.get("maxAgeH")
         if (inp is not None and float(inp) < -1) or (srv is not None and float(srv) < -1):
             bad.append(f"{name}: stamp in the FUTURE (input {inp}h, served {srv}h) — clock/field bug")
@@ -1994,6 +2013,8 @@ def probe_outcome_drift(**_):
 
 
 PROBE_FNS["outcome_drift"] = probe_outcome_drift
+
+ALGOS_LIVE_ITEMS = ["algos-live", "main-match-344", "sanity"]   # the live row grades these, the other algos row the rest
 
 FLEET = [
     # dhaka-flights (nightly trip tracker) ROW RETIRED 2026-11-27: Ticket ① and Ticket ②
@@ -2700,8 +2721,20 @@ FLEET = [
      # headline (6 Dec 2026): its since-live line, which wayback-backtester build/refresh.sh adds a close to each morning
      # (09:40, Mon–Sat). Graded by the close it reaches (22 h after a close), so a silently missed morning reds here.
      # main-match (9 Dec 2026): the Engine v Composer card, graded by the close it covers (due by the next weekday 06:45 + 3 h).
-     # main-match-344 (9 Dec 2026): the card's "3:44 PM · before the trade" block, graded by the market day it covers (due 16:04 ET).
-     "expect_items": ["split", "centred", "own", "lane", "health", "headline", "main-match", "main-match-344", "algos-live"]},
+     # months (22 Dec 2026): the Months tables built into the site. Today's live reads have their own row below.
+     "expect_items": ["split", "centred", "own", "lane", "health", "headline", "main-match", "months"],
+     "skip_items": ALGOS_LIVE_ITEMS},
+    # algos reads today (24 Dec 2026): Watch keeps one open item per row, so an overnight red above hid a wrong live number.
+    # The name differs from the "algos-live (" job row before the bracket: the bracket is cut on his phone.
+    # main-match-344 (9 Dec 2026): the card's "3:44 PM · before the trade" block, graded by the market day it covers (due 15:49 ET, 12:49 on a half-day).
+    # sanity: the engine off Composer's day by over 0.5 pt, or the current read withholds its day move.
+    {"name": "algos reads today (live screen)", "repo": "algos",
+     "probe": "freshness", "url": "https://algos-jalal.vercel.app/api/freshness",
+     "only_items": ALGOS_LIVE_ITEMS,
+     "fix_note": "the reads come from ~/.local/bin/algos-live.py (every 30 min) and ~/.local/bin/main-match-344.py (3:44 PM); logs "
+                 "~/Library/Logs/algos-live.log and main-match-344.log. 'sanity' = the engine is off Composer (dayvs, "
+                 "written by ~/.local/bin/main-match.py at 06:45, log main-match.log), or the live read holds "
+                 "back its day move (algos lib/servedFreshness.js sanityItem): find the wrong price or pack, never loosen the check."},
     # tesla-watch (2026-10-10): Mac launchd com.jalal.tesla-watch 08:10/13:10/19:10 ET opens a real
     # Chrome (Akamai blocks headless) on tesla.com -> public/data/latest.json -> git push -> Vercel.
     # Writer row: the run line only counts when Tesla was read, every formula check matched
@@ -3136,7 +3169,7 @@ FLEET = [
     # DATE, the latest trading day is DATE` (Composer lacks the latest NYSE trading day; the public feed says behind: true), `engine behind: price pack ends DATE` (the night shift's pack lacks the close).
     {"name": "main-match (weekday engine v Composer on Main)", "feeds_screen": True, "screen_repo": "algos", "repo": None,
      "probe": "log_tail", "path": "~/Library/Logs/main-match.log",
-     "last_line": r"^ok \d{4}-\d\d-\d\d · raw \d+/\d+ · memory \d+/\d+ · (same today|different today \((tie|knock-on|unexplained)\))$",
+     "last_line": r"^ok \d{4}-\d\d-\d\d · raw \d+/\d+ · memory \d+/\d+ · (same today|different today \((tie|knock-on|new-tie)\))$",
      "max_age_h": 76,
      "fix_note": "script ~/.local/bin/main-match.py + main-match-engine.js (tests test_main_match.py beside them; spec "
                  "~/concierge/notes/main-match-2026-12-09/SPEC.md). State ~/.local/state/main-match: never hand-edit memory.json. "
@@ -3144,20 +3177,33 @@ FLEET = [
                  "main-match-engine.js swaps: update the anchors A1/A2 there to the new lines, never edit engine.js. 'engine behind' "
                  "= the night shift's price pack lacks the last close (look at the nightshift log, not this job). 'numbers old' = "
                  "Composer served an old close. Composer 401/403 = the key in composer-auto-research .env (tell him). 'gist edit "
-                 "failed' = gh login. A 'different today' line is NOT a failure: it is the answer."},
+                 "failed' = gh login. 'different today (tie / knock-on / new-tie)' is the answer, NOT a failure; '(unexplained)' is red on "
+                 "purpose: the engine missed Composer's last close with no tie to blame, so find why."},
+    # split (24 Dec 2026): the Split number carries a flag (a tree edited since the anchor, no or an old Composer curve) or keeps an older
+    # curve after a failed replay, and exits 1 on both; the site's `split` item grades age only, so nobody saw it. Not log_tail: its
+    # detail quotes the log, and a Composer error there can carry a tree's id into this public repo.
+    {"name": "split (Main / Opposite 3 share)", "feeds_screen": True, "screen_repo": "algos", "repo": "financial-telegram-bot",
+     "probe": "launchd_exit", "label": "com.jalal.split",
+     "weak_ok": "split.py exits 1 on a flag or a failed replay; the number's age is the algos row's split item",
+     "fix_note": "scripts/split.py run (04:00 + 09:00), log ~/Library/Logs/split.log: the reason is its last line. "
+                 "'edited since the anchor' = he re-reads both totals and re-anchors (tell him); 'no Composer curve' or an old one = "
+                 "own-watch's copy (~/.local/bin/own-watch.py); 'replay failed' = the engine replay, usually Composer timing out. Never "
+                 "hand-edit the anchor to clear it."},
     # main-match-344 (9 Dec 2026, SPEC phase 3): market days 15:44 ET (12:44 on a half-day: launchd fires both, the script reads
     # only in the 20-10 min before the NYSE calendar's close and logs "not today's 3:44 slot" at the other), Main's pick before Composer's ~3:50 trade: Composer's
     # inline backtest (its pick only if it has a bar for today) + our engine on live Yahoo prices appended to the night shift's
     # pack; public kinds to the Split gist, the locked why to the Tranche gist; 'ok' only after both were written. A market
     # holiday ends 'market holiday (NYSE calendar)'; Yahoo down on a trading day or a missed window = `failed:`. Worst healthy gap: Thursday 15:44 before a Friday holiday -> Monday
-    # 15:44 = 96 h. The screen is graded by the algos freshness row's "main-match-344" item.
+    # 15:44 = 96 h. The screen is graded by the `algos reads today` row's "main-match-344" item.
     {"name": "main-match-344 (Main's pick at 3:44 PM, before the trade)", "feeds_screen": True, "screen_repo": "algos", "repo": None,
      "probe": "log_tail", "path": "~/Library/Logs/main-match-344.log",
-     "last_line": r"^(ok \d{4}-\d\d-\d\d \d\d:\d\d · Composer (live bar|yesterday only) · engine read · ties today \d+|\S+ · (market holiday \(NYSE calendar\)|not today's 3:44 slot \(close \d\d:\d\d\)): nothing written)$",
+     "last_line": r"^(ok \d{4}-\d\d-\d\d \d\d:\d\d · Composer (live bar|yesterday only) · engine read · ties today \d+|ok \d{4}-\d\d-\d\d already read|\S+ · (market holiday \(NYSE calendar\)|not today's 3:44 slot \(close \d\d:\d\d\)): nothing written)$",
      "max_age_h": 98,
-     # the last line must be from the newest weekday 15:44 slot (+20 min): a missed 15:44 leaves 12:44's "not today's slot" line last.
+     # the last line must be from the newest slot, the day's last due 5 min on (15:49, 12:49 on a half-day: before the trade, as the
+     # site grades it): a missed 15:44 leaves 12:44's "not today's slot" line last.
+     # The second try (15:47, 12:47 on a half-day) logs 'ok DATE already read' after a good first read.
      # On a half-day the 15:44 slot logs that line after the 12:44 ok; on a holiday both slots log "market holiday".
-     "slot_et": ("15:44", 20),
+     "slot_et": (["12:44", "15:44"], 20, 5),
      "fix_note": "script ~/.local/bin/main-match-344.py (tests in test_main_match.py beside it, class At344; spec "
                  "~/concierge/notes/main-match-2026-12-09/SPEC.md phase 3). 'engine behind: price pack ends DATE' = the night shift's "
                  "pack lacks yesterday's close (look at the nightshift log); 'no live price for N funds' = Yahoo did not answer for "
@@ -3166,14 +3212,14 @@ FLEET = [
                  "main-match.py. A by-hand --now read is kept apart (at344-manual.json), never published or scored."},
     # algos-live (10 Dec 2026, his "use the engine for everything" + "keep opposites in there"): Main AND Opposite 3 on the real
     # engine with live Yahoo prices, weekdays :15/:45 from 9:45 to 15:15 and 15:40 ET; public kinds -> Split gist, locked rules ->
-    # Tranche gist; 'ok' only after both. Replaces NUTS on the Algos Signal section. The last line must be from the newest 15:40 slot
-    # (+20 min); a half-day's 15:40 logs "outside the session". In-session staleness is graded on the screen (algos freshness
-    # item "algos-live"). Worst healthy gap: Thursday 15:40 before a Friday holiday -> Monday 09:45 = 90 h.
+    # Tranche gist; 'ok' only after both. Replaces NUTS on the Algos Signal section. The last line must be from the newest slot
+    # before the NYSE close (+20 min; the day's last +5, before the trade, as the site grades it); later slots log "outside the session". The screen side is the `algos reads today`
+    # row's item "algos-live". Worst healthy gap: Thursday 15:40 before a Friday holiday -> Monday 09:45 = 90 h.
     {"name": "algos-live (Main + Opposite 3 on the engine, every 30 min)", "feeds_screen": True, "screen_repo": "algos", "repo": None,
      "probe": "log_tail", "path": "~/Library/Logs/algos-live.log",
      "last_line": r"^(ok \d{4}-\d\d-\d\d \d\d:\d\d · Main .+ · Opposite 3 .+|\S+ · (market holiday \(NYSE calendar\)|outside the session \(close \d\d:\d\d\)): nothing written)$",
      "max_age_h": 98,
-     "slot_et": ("15:40", 20),
+     "slot_et": ([f"{h:02d}:{m}" for h in range(9, 16) for m in (15, 45) if (h, m) not in ((9, 15), (15, 45))] + ["15:40"], 20, 5),
      "fix_note": "script ~/.local/bin/algos-live.py (tests test_algos_live.py beside it; engine main-match-engine.js with 'path' + 'force'). "
                  "'price pack ends DATE' = the night shift's pack lacks yesterday's close (look at the nightshift log). 'no live price' "
                  "= Yahoo did not answer for a fund (keyless). 'engine failed: patch anchor missing' = wayback-backtester/public/engine.js "

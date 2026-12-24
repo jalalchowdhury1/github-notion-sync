@@ -148,7 +148,38 @@ class TestRosterGuards(unittest.TestCase):
         m = re.search(r"^const PARTS = \[([^\]]*)\];", open(js).read(), re.M)
         self.assertIsNotNone(m, "algos freshness route no longer has 'const PARTS = [...]'")
         parts = re.findall(r"'([^']+)'", m.group(1))
-        self.assertEqual(sorted(self._row("algos (screen serves")["expect_items"]), sorted(parts))
+        rest, live = self._row("algos (screen serves"), self._row("algos reads today (")
+        self.assertEqual(rest["skip_items"], live["only_items"])
+        # sanity (lib/servedFreshness.js) and months (the route) are graded items with no part of their own
+        self.assertEqual(sorted(rest["expect_items"] + live["only_items"]), sorted(parts + ["sanity", "months"]))
+
+    def test_every_job_on_the_algos_page_has_a_row(self):
+        # 24 Dec: the Algos page lists fleet rows by name prefix; a renamed or cut row left its "20 of 20 green" silently.
+        import os, re
+        js = os.path.expanduser("~/PycharmProjects/algos/lib/health.js")
+        if not os.path.exists(js):
+            self.skipTest("algos not on this machine")
+        jobs = re.findall(r"^    \['([^']+)', '", open(js).read(), re.M)
+        self.assertIn("own-watch (", jobs)
+        gone = [p for p in jobs if not any(r["name"].startswith(p) for r in fh.FLEET)]
+        self.assertEqual([p for p in gone if p != "nuts-radar (catalyst board)"], [])   # retired; the site is dropping its entry
+
+    def test_the_splits_flag_and_failed_replay_reach_a_row(self):
+        # 24 Dec: split.py exits 1 on a flag or a failed replay, and nothing graded it.
+        r = self._row("split (Main")
+        orig, lines = fh.subprocess.run, "-\t{}\tcom.jalal.split\n"
+        try:
+            for code, green in ((0, True), (1, False)):
+                fh.subprocess.run = lambda *a, **k: fh.subprocess.CompletedProcess(a, 0, lines.format(code), "")
+                self.assertEqual(fh.PROBE_FNS[r["probe"]](**r)[0], green)
+        finally:
+            fh.subprocess.run = orig
+
+    def test_watch_names_every_algos_row_differently(self):
+        # his phone cuts a row's name at " (": "algos live" beside "algos-live (" read as one thing twice.
+        import re
+        short = [" ".join(re.split(r"[\s:_-]+", r["name"].split(" (")[0])).lower() for r in fh.FLEET if r["name"].startswith("algos")]
+        self.assertEqual(len(short), len(set(short)), short)
 
     def test_openrouter_spend_watch_row_reads_the_outcome_line(self):
         # 2026-10-10: Jalal asked for a ping when OpenRouter spends more than $1 in a day.
@@ -613,6 +644,11 @@ class LogTailWeekdaySlotTest(unittest.TestCase):
         ok, detail = self._probe([self.STRAY], (2026, 12, 10, 5, 0))               # next morning: the 15:44 never ran
         self.assertFalse(ok)
         self.assertIn("15:44", detail)
+        self.assertTrue(self._probe([self.STRAY], (2026, 12, 9, 15, 48))[0])       # due 5 min on, before the 3:50 trade, as the site says "old"
+        self.assertFalse(self._probe([self.STRAY], (2026, 12, 9, 15, 49))[0])
+        thu = ["ok 2026-12-23 15:44 · Composer yesterday only · engine read · ties today 0"]
+        self.assertTrue(self._probe(thu, (2026, 12, 24, 12, 48))[0])               # half-day: 12:49, not after the close
+        self.assertFalse(self._probe(thu, (2026, 12, 24, 12, 49))[0])
         self.assertFalse(self._probe(["ok 2026-12-08 15:44 · Composer yesterday only · engine read · ties today 0"], (2026, 12, 10, 5, 0))[0])
 
     def test_the_344_read_and_quiet_slots_stay_green(self):
@@ -624,6 +660,82 @@ class LogTailWeekdaySlotTest(unittest.TestCase):
                 "2026-12-24T15:44 · not today's 3:44 slot (close 13:00): nothing written"]
         self.assertTrue(self._probe(half, (2026, 12, 24, 16, 30))[0])
         self.assertTrue(self._probe(["2026-12-25T15:44 · market holiday (NYSE calendar): nothing written"], (2026, 12, 26, 5, 0))[0])
+
+    def test_the_second_try_already_read_line_stays_green(self):
+        # 24 Dec: 15:47 (12:47 on a half-day) runs again and stops at once after a good first read.
+        done = "ok 2026-12-09 already read"
+        self.assertTrue(self._probe([self.OK, done], (2026, 12, 9, 16, 30))[0])
+        self.assertTrue(self._probe([self.OK, done], (2026, 12, 10, 12, 30))[0])
+        self.assertFalse(self._probe([self.OK, done], (2026, 12, 10, 16, 30))[0])   # the next day's 15:44 never ran
+        self.assertTrue(self._probe(["ok 2026-12-24 already read"], (2026, 12, 24, 13, 30))[0])
+        self.assertFalse(self._probe(["failed: over 150 s: nothing written"], (2026, 12, 9, 16, 30))[0])
+
+
+class AlgosLiveSlotsTest(unittest.TestCase):
+    """2026-12-24: only the 15:40 slot was graded, so a job dead since 11:15 read green until 16:00."""
+    ROW = next(r for r in fh.FLEET if r["name"].startswith("algos-live"))
+
+    def setUp(self):
+        self._orig = fh._nyse_close
+        fh._nyse_close = lambda d: {"2026-12-24": "13:00", "2026-12-25": None}.get(d, "16:00")
+
+    def tearDown(self):
+        fh._nyse_close = self._orig
+
+    def _green(self, last, now):
+        p = os.path.join(tempfile.mkdtemp(), "live.log")
+        Path(p).write_text(last + "\n")
+        et = datetime.timezone(datetime.timedelta(hours=-5))
+        return fh.probe_log_tail(p, self.ROW["last_line"], self.ROW["max_age_h"], slot_et=self.ROW["slot_et"],
+                                 now=datetime.datetime(*now, tzinfo=et))[0]
+
+    @staticmethod
+    def _ok(stamp):
+        return f"ok {stamp} · Main stocks 75 cash 25 · closest 1pt · Opposite 3 cash 100 · closest 2pt"
+
+    def test_the_slots_are_the_jobs_own(self):
+        self.assertEqual(self.ROW["slot_et"][0], ["09:45", "10:15", "10:45", "11:15", "11:45", "12:15", "12:45", "13:15",
+                                                  "13:45", "14:15", "14:45", "15:15", "15:40"])
+
+    def test_a_job_that_stopped_mid_session_goes_red(self):
+        self.assertFalse(self._green(self._ok("2026-12-23 11:15"), (2026, 12, 23, 14, 30)))
+        self.assertTrue(self._green(self._ok("2026-12-23 13:45"), (2026, 12, 23, 14, 30)))     # 14:15 still in its grace
+        self.assertFalse(self._green(self._ok("2026-12-23 13:45"), (2026, 12, 23, 14, 35)))
+        self.assertTrue(self._green(self._ok("2026-12-22 15:40"), (2026, 12, 23, 10, 0)))      # before the first slot is due
+        self.assertFalse(self._green(self._ok("2026-12-22 15:40"), (2026, 12, 23, 10, 5)))
+
+    def test_the_last_read_is_due_before_the_trade(self):
+        # the site calls the last read old 5 min after its slot (algos LAST_SLOT_GRACE_MIN); the other slots keep 20 here
+        self.assertTrue(self._green(self._ok("2026-12-23 15:15"), (2026, 12, 23, 15, 44)))
+        self.assertFalse(self._green(self._ok("2026-12-23 15:15"), (2026, 12, 23, 15, 45)))
+        self.assertTrue(self._green(self._ok("2026-12-24 12:15"), (2026, 12, 24, 12, 49)))     # half-day: the 12:45 read, trade 12:50
+        self.assertFalse(self._green(self._ok("2026-12-24 12:15"), (2026, 12, 24, 12, 50)))
+        self.assertTrue(self._green(self._ok("2026-12-23 12:15"), (2026, 12, 23, 13, 4)))      # 12:45 is no last slot on a full day
+
+    def test_half_day_and_holiday_are_green(self):
+        self.assertTrue(self._green(self._ok("2026-12-24 12:45"), (2026, 12, 24, 16, 30)))     # no slot after a 1 PM close
+        self.assertFalse(self._green(self._ok("2026-12-24 12:15"), (2026, 12, 24, 16, 30)))    # the 12:45 one still counts
+        self.assertTrue(self._green(self._ok("2026-12-24 12:45"), (2026, 12, 25, 16, 30)))     # Christmas: Thursday's read stands
+        self.assertTrue(self._green("2026-12-24T14:15 · outside the session (close 13:00): nothing written", (2026, 12, 24, 14, 40)))
+        self.assertTrue(self._green("2026-12-25T11:45 · market holiday (NYSE calendar): nothing written", (2026, 12, 25, 12, 10)))
+        self.assertTrue(self._green(self._ok("2026-12-24 12:45"), (2026, 12, 28, 9, 0)))       # Monday before the open
+
+    def test_the_calendar_is_main_matchs_own(self):
+        if not os.path.exists(os.path.expanduser("~/.local/bin/main-match.py")):
+            self.skipTest("main-match not on this machine")
+        self.assertEqual([self._orig(d) for d in ("2026-12-23", "2026-12-24", "2026-12-25")], ["16:00", "13:00", None])
+
+
+class MainMatchCauseTest(unittest.TestCase):
+    """2026-12-24: a miss of Composer's last close with no tie to blame is a fault; the other causes are the answer."""
+
+    def test_only_unexplained_is_red(self):
+        import re
+        rx = next(r for r in fh.FLEET if r["name"].startswith("main-match (weekday"))["last_line"]
+        line = "ok 2026-12-22 · raw 117/120 · memory 119/120 · "
+        for tail, green in (("same today", True), ("different today (tie)", True), ("different today (knock-on)", True),
+                            ("different today (new-tie)", True), ("different today (unexplained)", False)):
+            self.assertEqual(bool(re.search(rx, line + tail)), green, tail)
 
 
 @unittest.skipUnless(os.path.isdir(os.path.expanduser("~/Library/LaunchAgents")), "Mac only")
