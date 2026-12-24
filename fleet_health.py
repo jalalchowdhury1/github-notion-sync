@@ -1669,6 +1669,10 @@ def probe_log_tail(path, last_line, max_age_h, grace_min=0, grace_lines=12, grac
     if age > max_age_h:
         return False, f"stale: last written {age/24:.1f}d ago (limit {max_age_h}h)"
     lines = [l for l in _read(p).splitlines() if l.strip()]
+    # A half-day's slots after the close log a quiet line: they never hide how the last read before it ended (24 Dec 2026).
+    while slot_et and len(lines) > 1 and (m := re.match(r"(\d{4}-\d\d-\d\d)T(\d\d:\d\d) · (outside the session|not today's 3:44 slot)", lines[-1])) \
+            and m[2] >= (_nyse_close(m[1]) or "24:00"):
+        lines.pop()
     last = lines[-1].strip() if lines else ""
     if not re.search(last_line, last):
         if grace_min and age * 60 <= grace_min and not (grace_unless and re.search(grace_unless, last)):

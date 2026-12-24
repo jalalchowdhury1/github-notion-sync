@@ -661,6 +661,12 @@ class LogTailWeekdaySlotTest(unittest.TestCase):
         self.assertTrue(self._probe(half, (2026, 12, 24, 16, 30))[0])
         self.assertTrue(self._probe(["2026-12-25T15:44 · market holiday (NYSE calendar): nothing written"], (2026, 12, 26, 5, 0))[0])
 
+    def test_a_failed_half_day_read_stays_red_after_the_close(self):
+        stray = "2026-12-24T15:44 · not today's 3:44 slot (close 13:00): nothing written"
+        self.assertFalse(self._probe(["failed: no live price: nothing written", stray, stray], (2026, 12, 24, 16, 30))[0])
+        self.assertFalse(self._probe(["ok 2026-12-23 15:44 · Composer yesterday only · engine read · ties today 0", stray], (2026, 12, 24, 16, 30))[0])   # it never ran
+        self.assertTrue(self._probe([self.OK.replace("12-09", "12-08"), self.STRAY], (2026, 12, 9, 14, 0))[0])   # a normal day's 12:44 line stays
+
     def test_the_second_try_already_read_line_stays_green(self):
         # 24 Dec: 15:47 (12:47 on a half-day) runs again and stops at once after a good first read.
         done = "ok 2026-12-09 already read"
@@ -719,6 +725,12 @@ class AlgosLiveSlotsTest(unittest.TestCase):
         self.assertTrue(self._green("2026-12-24T14:15 · outside the session (close 13:00): nothing written", (2026, 12, 24, 14, 40)))
         self.assertTrue(self._green("2026-12-25T11:45 · market holiday (NYSE calendar): nothing written", (2026, 12, 25, 12, 10)))
         self.assertTrue(self._green(self._ok("2026-12-24 12:45"), (2026, 12, 28, 9, 0)))       # Monday before the open
+
+    def test_a_failed_half_day_read_stays_red_after_the_close(self):
+        after = "".join(f"\n2026-12-24T{t} · outside the session (close 13:00): nothing written" for t in ("13:15", "13:45"))
+        self.assertFalse(self._green("failed: published, but an algo has no engine read: main no live price" + after, (2026, 12, 24, 14, 0)))
+        self.assertFalse(self._green(self._ok("2026-12-24 12:15") + after, (2026, 12, 24, 14, 0)))   # the 12:45 slot never ran
+        self.assertTrue(self._green(self._ok("2026-12-24 12:45") + after, (2026, 12, 24, 14, 0)))
 
     def test_the_calendar_is_main_matchs_own(self):
         if not os.path.exists(os.path.expanduser("~/.local/bin/main-match.py")):
