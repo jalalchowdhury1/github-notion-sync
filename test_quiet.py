@@ -36,6 +36,46 @@ class QuietMode(unittest.TestCase):
         self.assertEqual(self._run([{"name": "a", "ok": False, "detail": "stale"}]), 1)
 
 
+class Refresh(unittest.TestCase):
+    """--refresh turns a red row green when it passes now, and does nothing else."""
+
+    def _go(self, checked, regraded):
+        import datetime, json
+        path = os.path.join(tempfile.mkdtemp(), "health.json")
+        rows = [{"name": "a", "ok": False, "detail": "old"}, {"name": "b", "ok": False, "detail": "bad"},
+                {"name": "c", "ok": True, "detail": "fine"}]
+        with open(path, "w") as f:
+            json.dump({"checked": checked, "telegram": "sent", "loud": {"date": "x"}, "results": rows}, f)
+        asked, pushed = [], []
+        def run(items):
+            asked.extend(i["name"] for i in items)
+            return regraded
+        with mock.patch.object(fh, "run_checks", run), mock.patch.object(fh, "HEALTH_FILE", path), \
+             mock.patch.object(fh, "FLEET", [{"name": n} for n in "abc"]), \
+             mock.patch.object(fh, "LOCK_FILE", path + ".lock"), \
+             mock.patch.object(fh, "_telegram_send", _boom), mock.patch.object(fh, "loud_alert", _boom), \
+             mock.patch.object(fh, "_push", lambda p, label: pushed.append(p)):
+            self.assertEqual(fh.refresh_main(), 0)
+        return asked, pushed
+
+    def _today(self):
+        import datetime
+        return f"{datetime.date.today()} 06:31"
+
+    def test_only_reds_are_asked_and_only_greens_change(self):
+        asked, pushed = self._go(self._today(), [{"name": "a", "ok": True, "detail": "good"},
+                                                 {"name": "b", "ok": False, "detail": "worse"}])
+        self.assertEqual(asked, ["a", "b"])
+        a, b, c = pushed[0]["results"]
+        self.assertTrue(a["ok"] and "re-checked" in a["detail"])
+        self.assertEqual((b["ok"], b["detail"], c["detail"]), (False, "bad", "fine"))
+        self.assertEqual((pushed[0]["checked"], pushed[0]["loud"]), (self._today(), {"date": "x"}))
+
+    def test_still_red_or_an_old_copy_publishes_nothing(self):
+        self.assertEqual(self._go(self._today(), [{"name": "a", "ok": False}])[1], [])
+        self.assertEqual(self._go("2026-01-01 06:31", []), ([], []))
+
+
 if __name__ == "__main__":
     unittest.main()
 

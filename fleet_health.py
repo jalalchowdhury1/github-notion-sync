@@ -3453,7 +3453,7 @@ def _redact_secrets(item, text: str) -> str:
     return text
 
 
-def run_checks() -> list:
+def run_checks(rows=None) -> list:
     # The lint runs HERE, not only in main(). A red team (2026-09-12) pointed out
     # that a programmatic caller doing `from fleet_health import run_checks` would
     # bypass main() entirely and execute an unwaived liveness-only row -- which is
@@ -3465,7 +3465,7 @@ def run_checks() -> list:
         raise SystemExit(f"roster lint failed (see lint_roster): {names}")
     results = []
     started = time.monotonic()
-    for item in FLEET:
+    for item in (FLEET if rows is None else rows):
         fn = PROBE_FNS[item["probe"]]
         err = ""
         paused = _paused(item)
@@ -3936,6 +3936,10 @@ def publish(results, telegram_mode: str, loud=None) -> None:
                "telegram_mode": telegram_mode or None,
                "loud": loud or {},
                "results": results}
+    _push(payload, payload["checked"])
+
+
+def _push(payload, label) -> None:
     with open(HEALTH_FILE, "w") as f:
         json.dump(payload, f, indent=1)
     def git(*args):
@@ -3945,7 +3949,7 @@ def publish(results, telegram_mode: str, loud=None) -> None:
     # "-- health.json" commits ONLY that file. A bare commit took whatever else
     # was staged: on 2026-09-26 a test run swept a session's staged roster edit
     # into "Fleet health: 15:08" and pushed it.
-    c = git("commit", "-m", f"Fleet health: {payload['checked']}", "--", "health.json")
+    c = git("commit", "-m", f"Fleet health: {label}", "--", "health.json")
     if c.returncode == 0:
         p = git("push")
         print("health.json pushed" if p.returncode == 0
@@ -4211,7 +4215,33 @@ def quiet_main(argv=()) -> int:
     return 1 if red else 0
 
 
+def refresh_main() -> int:
+    """`--refresh` (24 Dec 2026, launchd com.jalal.fleet-refresh, hourly by day): re-grade
+    ONLY the rows red in today's health.json and publish the ones that pass now.
+
+    The screens read health.json, so a row fixed at 08:00 stayed red on them until the
+    next morning. This can only turn a row green: it sends nothing, never adds a red,
+    and leaves "checked" (the full run's time) and the loud/telegram fields alone."""
+    now = datetime.datetime.now()
+    h = json.loads(_read(HEALTH_FILE))
+    if h.get("checked", "")[:10] != f"{now:%Y-%m-%d}" or _lock_is_fresh():
+        return 0
+    red = {r["name"] for r in h["results"] if not r.get("ok")}
+    if not red:
+        return 0
+    print(f"=== refresh {now:%Y-%m-%d %H:%M}: {len(red)} red ===")
+    good = {r["name"]: r for r in run_checks([i for i in FLEET if i["name"] in red]) if r.get("ok")}
+    if good and not _lock_is_fresh():
+        h["results"] = [dict(good[r["name"]], detail=_public_detail(
+                            f"{good[r['name']].get('detail', '')} · re-checked {now:%H:%M}"))
+                        if r["name"] in good else r for r in h["results"]]
+        _push(h, f"{now:%Y-%m-%d %H:%M} re-check")
+    return 0
+
+
 if __name__ == "__main__":
+    if "--refresh" in sys.argv[1:]:
+        sys.exit(refresh_main())
     if "--quiet" in sys.argv[1:]:
         sys.exit(quiet_main(sys.argv[1:]))
     sys.exit(cli(sys.argv[1:]))

@@ -73,7 +73,7 @@ export HEALTH_WEBHOOK_SECRET="$(grep '^WEBHOOK_SECRET=' \
 # unpushed-autofix (21 Oct 2026): a red "unpushed work" row opens one silent Fix session
 # that pushes what is safe. Local git only when green; never blocks the grading below.
 "$HOME/.local/bin/unpushed-autofix" >/dev/null 2>>"$HOME/Library/Logs/unpushed-autofix.log" || echo "WARN: unpushed-autofix failed (see ~/Library/Logs/unpushed-autofix.log)"
-if [ "${1:-}" = "--quiet" ]; then
+if [ "${1:-}" = "--quiet" ] || [ "${1:-}" = "--refresh" ]; then
   python3 fleet_health.py "$@"     # "--quiet --slot" = launchd com.jalal.fleet-quiet (12:00, 23:00)
   exit $?
 fi

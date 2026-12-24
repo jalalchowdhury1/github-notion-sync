@@ -255,6 +255,11 @@ It prints every verdict, writes `health-quiet.json` (gitignored), and never call
 EVERY manual re-check.** On 3 Oct a manual 10:24 run through the normal path sent
 Jalal a false 🚨.
 
+**Hourly re-check** (launchd `com.jalal.fleet-refresh`, :20 from 7 AM to 10 PM, log
+`~/Library/Logs/fleet-refresh.log`): `--refresh` re-grades ONLY the rows red in today's
+`health.json` and publishes the ones that pass now, so a fixed row stops showing red the
+same day. It sends nothing, never adds a red, and leaves `checked` alone.
+
 **Off-hours runs** (launchd `com.jalal.fleet-quiet`, 12:00 + 23:00, log
 `~/Library/Logs/fleet-quiet.log`): `--quiet --slot` writes `health-quiet-HH.json`. The
 next morning's digest adds one `⏰ Green now but RED at an off-hours check` line
