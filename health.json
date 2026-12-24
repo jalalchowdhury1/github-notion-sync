@@ -440,10 +440,9 @@
    "name": "algos (screen serves fresh algo feeds)",
    "repo": "algos",
    "probe": "freshness",
-   "ok": false,
-   "detail": "headline: screen serves data 62h old, newest input 38h old (grace 24h)",
-   "cfg": "probe=freshness \u00b7 repo=algos \u00b7 url=https://algos-jalal.vercel.app/api/freshness",
-   "failing_since": "2026-12-24"
+   "ok": true,
+   "detail": "screen fresh: split 20.9h, centred 15.4h, own 6.5h, lane 11.4h, health 6.4h, headline 20.9h, main-match 20.9h, months 0.0h \u00b7 re-checked 13:09",
+   "cfg": "probe=freshness \u00b7 repo=algos \u00b7 url=https://algos-jalal.vercel.app/api/freshness"
   },
   {
    "name": "algos reads today (live screen)",
@@ -905,10 +904,9 @@
    "name": "wayback-drift",
    "repo": null,
    "probe": "wayback_drift",
-   "ok": false,
-   "detail": "since live, 19 days: Composer -0.3% v the engine -1.5% (gap 1.2 pts, limit 1)",
-   "cfg": "probe=wayback_drift \u00b7 url=https://wayback-backtester.vercel.app/data/headline.json",
-   "failing_since": "2026-12-24"
+   "ok": true,
+   "detail": "since live, 21 days: Composer -0.6% v the engine -1.0% (gap 0.4 pts, limit 1) \u00b7 re-checked 13:09",
+   "cfg": "probe=wayback_drift \u00b7 url=https://wayback-backtester.vercel.app/data/headline.json"
   },
   {
    "name": "fleet checker drift (job logs an outcome its row does not know)",
