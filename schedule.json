@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-20 05:01",
+ "updated": "2026-12-25 05:01",
  "jobs": [
   {
    "key": "com.jalal.aaii-macromicro",
@@ -292,6 +292,16 @@
    "notes": ""
   },
   {
+   "key": "com.jalal.fleet-refresh",
+   "title": "com.jalal.fleet-refresh",
+   "when": "every 1 h, 7:20 AM–10:20 PM",
+   "frequency": "Daily",
+   "mechanism": "launchd com.jalal.fleet-refresh → ~/PycharmProjects/github-notion-sync/run_health.sh",
+   "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
+   "logs": "~/Library/Logs/fleet-refresh.log",
+   "notes": ""
+  },
+  {
    "key": "com.jalal.ftb-fault-matrix-catchup",
    "title": "com.jalal.ftb-fault-matrix-catchup",
    "when": "1:40 AM",
@@ -579,6 +589,16 @@
    "mechanism": "launchd com.jalal.podcast-requests → ~/PycharmProjects/podcast-factory/favorites-queue/pull_requests.py",
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
    "logs": "~/Library/Logs/podcast-requests.log",
+   "notes": ""
+  },
+  {
+   "key": "com.jalal.prices-retry",
+   "title": "com.jalal.prices-retry",
+   "when": "Monday, Tuesday, Wednesday, Thursday, Friday 7:10 AM",
+   "frequency": "Weekly",
+   "mechanism": "launchd com.jalal.prices-retry → -m",
+   "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
+   "logs": "~/Library/Logs/prices-retry.log",
    "notes": ""
   },
   {
