@@ -1496,6 +1496,12 @@ class WebFreshFailKey(unittest.TestCase):
         self.assertTrue(self.grade({"send_ok_at": _local(1, "%Y-%m-%d %H:%M")})[0])
         self.assertFalse(self.grade({"send_error_at": _local(1, "%Y-%m-%d %H:%M")})[0])
 
+    def test_missing_key_carries_the_page_error(self):
+        # 26 Dec 2026: the Upstash 500K cap read as a bare "no 'digest_report_at' in the response".
+        ok, d = self.grade({"ok": False, "error": "kvGet health:lasttick: ERR max requests limit exceeded. Limit: 500000"})
+        self.assertFalse(ok)
+        self.assertIn("max requests limit exceeded", d)
+
 
 class PackRefreshRows(unittest.TestCase):
     """14 Nov 2026: the weekly Wayback pack. Screen row = last day of the live cal.json array."""

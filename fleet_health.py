@@ -219,8 +219,9 @@ def probe_web_fresh(url, json_key, max_age_h, rows_key=None, min_rows=None,
         raw = min(stamps, key=lambda s: _parse_stamp(s).timestamp())
         label = f"oldest of {len(stamps)} {rows_key}"
     else:
-        if not data.get(json_key):
-            return False, f"no {json_key!r} in the response"
+        if not data.get(json_key):      # carry the page's own error up (26 Dec: the Upstash cap hid behind this line)
+            err = f": {str(data['error'])[:160]}" if data.get("error") else ""
+            return False, f"no {json_key!r} in the response{err}"
         raw = str(data.get(json_key, ""))
         label = "data"
     ts = _parse_stamp(raw).timestamp()
