@@ -1584,6 +1584,18 @@ class PackRefreshRows(unittest.TestCase):
                 Path(p).write_text(f"{ok_line}\n{last}\n")
                 self.assertEqual(fh.probe_log_tail(**dict(row, path=p))[0], want, last)
 
+    def test_times_coach_wrote_plan_green_error_red(self):
+        row = self.row("times-coach (")
+        ok_line = "2026-12-27T15:20:11.482Z wrote plan: focus ×12 main · 4 pieces · 44 cards"
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "times-coach.log")
+            for last, want in ((ok_line, True), ("2026-12-28T01:05:03.100Z wrote plan: no focus · 2 pieces · 20 cards", True),
+                               ("2026-12-28T01:05:03.100Z wrote plan: focus ÷7 heart · 3 pieces · 32 cards", True),
+                               ("2026-12-28T01:05:03.100Z ERROR plan not saved: {\"error\":\"locked\"}", False),
+                               ("2026-12-28T01:05:03.100Z no save yet", False)):
+                Path(p).write_text(f"{ok_line}\n{last}\n")
+                self.assertEqual(fh.probe_log_tail(**dict(row, path=p))[0], want, last)
+
 
 class DatedLogTail(_Patched):
     """Round 8: dhaka-yearly's per-day run log, graded by its last line."""

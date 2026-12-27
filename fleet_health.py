@@ -2718,6 +2718,16 @@ FLEET = [
     {"name": "aoife-mathcamp (next lesson planned from her newest sitting)", "repo": "aoife-mathcamp",
      "probe": "freshness", "url": "https://aoife-mathcamp.vercel.app/api/freshness",
      "expect_items": ["next lesson plan"]},
+    # Times Lab coach (2026-12-27): launchd com.jalal.times-coach (20:05) reads her save and writes the plan her
+    # home screen shows as Today (aoife-times tools/coach.mjs → KV times:plan). It writes every night, played or not.
+    # The screen row is red when she has answers more than 26 h newer than the plan on her screen.
+    {"name": "times-coach (nightly plan for Times Lab, Mac)", "repo": "aoife-times",
+     "probe": "log_tail", "path": "~/Library/Logs/times-coach.log",
+     "last_line": r"^\d{4}-\d\d-\d\dT[\d:.]+Z wrote plan: (?:focus [×÷]\d+ (?:main|alt|heart)|no focus) · \d pieces · \d+ cards$",
+     "max_age_h": 26, "feeds_screen": True},
+    {"name": "aoife-times (Today plan built from her newest answers)", "repo": "aoife-times",
+     "probe": "freshness", "url": "https://aoife-times.vercel.app/api/freshness",
+     "expect_items": ["coach plan"]},
     # later-jar (2026-10-02): every tab reads the cached YNAB copy (jar:ynab:cache,
     # 5-min refresh). Red when the screen is stuck on a copy > 1 h old (YNAB down).
     {"name": "later-jar (screen serves a fresh YNAB copy)", "repo": "later-jar",

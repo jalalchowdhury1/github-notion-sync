@@ -34,6 +34,11 @@ WEEKDAYS = {0: "Sunday", 1: "Monday", 2: "Tuesday", 3: "Wednesday",
 
 # ── human-facing text for known jobs (key = launchd label / special id) ──────
 CATALOG = {
+    "com.jalal.times-coach": {
+        "title": "Times Lab coach: her plan for tomorrow (nightly)",
+        "what": "20:05 aoife-times tools/coach.mjs reads Aoife's newest Times Lab save, grades every table both ways (strong, steady, weak), picks her weakest table and writes a plan of up to four short pieces to KV times:plan. Her home screen shows it as Today. A table that does not get faster moves to another way, then by heart, then rests. Sends no message: the report is on the tutor page",
+        "notes": "Fleet rows: times-coach (log tail) + aoife-times (Today plan built from her newest answers, /api/freshness, 26 h). History in aoife-times reviews/coach/. Added 27 Dec 2026.",
+    },
     "com.jalal.own-watch": {
         "title": "Own watch — alarms on what he owns + the 4-runner race (Today card on Finance /v2)",
         "what": "06:25 ~/.local/bin/own-watch.py reads Composer read-only (GET score + inline backtest, nothing saved) for live Main, Opposite 3, the old ballast and 4 frozen runner trees, checks the 3 Opposite 3 tripwires + Main's dip-buy tripwire (own-watch-dip.js on the night shift's price pack), and writes the public-safe feed own.json (no tickers, levels or dollars) to two homes: the Split tile's gist and POST /api/own on the dashboard, which relays it for the Today card. Composer not read after 3 asks 20 min apart (such a run can last 80 min or more): the curves Composer served on the last good run are carried on by its own engine's moves for the days since (the trees saved that run, replayed on the night shift's price pack), and the feed says src backup. Keeps a dated copy of the feed and its state per day in ~/.config/own-watch/archive. Silent unless a new alarm trips (one Now card + one Alerts line; on a backup day the line says backup numbers) or the job crashes (one line a day)",
