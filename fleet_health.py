@@ -3276,6 +3276,12 @@ FLEET = [
      "probe": "launchd_running", "label": "com.jalal.algos-ask", "error_log": "~/Library/Logs/algos-ask.log",
      "fix_note": "script ~/.local/bin/algos-ask relay, log ~/Library/Logs/algos-ask.log (ids and error names only). 'only logging errors' = "
                  "alive but cut off from the site's queue: URLError = no network, HTTPError 401 or ValueError = its KV key or URL."},
+    # coach-relay (27 Dec 2026, fleet-health-4): same kind of loop for Sparring's Ask dot and the Play bot -> Claude moves.
+    # 26 Dec it logged ~360 errors in a row for 2.5 h with no row. Only 'MM-DD HH:MM:SS error' lines count; its older undated lines do not.
+    {"name": "coach-relay (chess relay for Sparring Ask + Play bot)", "repo": None,
+     "probe": "launchd_running", "label": "com.jalal.coach-relay", "error_log": "~/Library/Logs/coach-relay.log",
+     "fix_note": "script ~/.local/bin/coach-relay, log ~/Library/Logs/coach-relay.log. 'only logging errors' = alive but cut off from "
+                 "opening-coach /api/coachgame: URLError = no network, HTTP 5xx = the site or its KV (Upstash cap)."},
     # own-watch-drill (29 Nov 2026, his "do all 5"): Sunday 07:10, breaks own-watch one way at a time on a scratch copy
     # (Composer down -> backup engine, damaged state, changed runner tree, one home down, both down) and asks the site once
     # that it refuses a feed with a wrong key (the real key is proven by the daily job's own push). Sends nothing, never calls Composer. A failed drill ends `failed: <names>`.

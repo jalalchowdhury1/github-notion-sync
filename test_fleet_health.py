@@ -825,6 +825,22 @@ class AlgosWatchAndAskTest(unittest.TestCase):
             self.assertNotIn("urlopen", detail)
 
 
+    def test_a_chess_relay_that_only_errors_goes_red_old_undated_lines_do_not(self):
+        # fleet-health-4 / local-bin-jobs-1 (27 Dec 2026): coach-relay logged ~360 errors on 26 Dec with no row.
+        # Its log moves from 'HH:MM:SS' to 'MM-DD HH:MM:SS'; the undated lines already in the log must not count.
+        r = dict(self._row("coach-relay ("), error_log=os.path.join(tempfile.mkdtemp(), "relay.log"))
+        self.assertEqual(r["label"], "com.jalal.coach-relay")
+        fh.subprocess.run = lambda *a, **k: fh.subprocess.CompletedProcess(a, 0, "51204\t-15\tcom.jalal.coach-relay\n", "")
+        old = lambda m: time.strftime("%H:%M:%S", time.localtime(time.time() - m * 60)) + " error HTTP Error 500: Internal Server Error\n"
+        new = lambda m: time.strftime("%m-%d %H:%M:%S", time.localtime(time.time() - m * 60)) + " error HTTP Error 500: Internal Server Error\n"
+        for body, green in (("".join(old(m) for m in range(14, -1, -1)), True),                                   # undated: ignored
+                            ("".join(old(m) for m in range(30, 15, -1)) + "".join(new(m) for m in range(14, -1, -1)), False),
+                            ("".join(new(m) for m in range(3, -1, -1)), True)):                                   # a blip
+            Path(r["error_log"]).write_text(body)
+            self.assertEqual(fh.PROBE_FNS[r["probe"]](**r)[0], green, body[:40])
+        fh.subprocess.run = lambda *a, **k: fh.subprocess.CompletedProcess(a, 0, "-\t-15\tcom.jalal.coach-relay\n", "")
+        self.assertFalse(fh.PROBE_FNS[r["probe"]](**r)[0])
+
 class MainMatchCauseTest(unittest.TestCase):
     """2026-12-24: a miss of Composer's last close with no tie to blame is a fault; the other causes are the answer."""
 
