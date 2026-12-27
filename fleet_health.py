@@ -2887,18 +2887,8 @@ FLEET = [
     {"name": "aoife-milestones-bot (Doc/Notion/recap reflect the Sheet)", "repo": "aoife-milestones-bot",
      "probe": "freshness", "url": "https://aoife-milestones-bot.vercel.app/api/freshness",
      "expect_items": ["doc-mirror", "notion-mirror", "monthly-recap"]},
-    # Tranche tab on nuts-radar (2026-10-03): the page reads an encrypted gist, so the
-    # screen side is graded on the Mac. ~/.local/bin/tranche-fresh-check.py (launchd
-    # com.jalal.tranche-fresh, :00/:30) compares the gist (updated_at + ciphertext
-    # hash, never decrypted) with a content hash of TRANCHE-EXECUTION.md +
-    # INSTRUMENTS.json. A STALE line, or no line for 1.5 h, is red.
-    {"name": "nuts-radar Tranche tab (gist reflects the newest plan)", "repo": None,
-     "screen_side": True, "screen_repo": "nuts-radar-tranche",
-     "probe": "log_tail", "path": "~/Library/Logs/tranche-fresh.log",
-     "last_line": r"^\S+ TRANCHE FRESH OK inputAgeH=", "max_age_h": 1.5,
-     "outcomes": {"src": "~/.local/bin/tranche-fresh-check.py", "verb_re": r"TRANCHE (FRESH OK|[A-Z]+)",
-                  "ok": {"FRESH OK": "2026-10-16T15:30:05-04:00 TRANCHE FRESH OK inputAgeH=114.08 servedAgeH=8.3 lagH=-105.78 input=059ce987e2cf env=match"},
-                  "not_ok": ["STALE"]}},
+    # nuts-radar Tranche tab (gist reflects the newest plan): ROW RETIRED 2026-12-27 (Jalal: he dropped the
+    # plan on 3 Nov; both jobs retired, com.jalal.tranche-fresh + com.jalal.tranche-publish -> .plist.retired).
     # Aoife's Google Calendar copy (2026-10-03): gcal-drift dry-runs the sync at
     # :15/:45 (read-only scope) and stamps pending changes. A daytime planner edit
     # clears in 30 min, a late one by 04:10 (~7 h), a hand edit on the calendar by
@@ -3079,15 +3069,7 @@ FLEET = [
     # missing. nag prints no date ("sent N chars" / "nothing due"), so it gets
     # mtime; publish stamps every line and gets the stronger dated marker.
     # tranche-nag retired 2026-09-23 (Jalal: no Tranche alerts any more; plist → .plist.retired).
-    {"name": "tranche-publish (07:12 board publish)", "feeds_screen": True, "screen_repo": "nuts-radar-tranche", "repo": None,
-     # log_block, not log_marker (producer-side red team 2026-09-12): the
-     # "tranche.json: N steps" line prints BEFORE the gist upload, so a failed
-     # publish still left a matching marker, and "0 steps" matched too. The newest
-     # run block must now show a non-empty feed AND the upload that followed it.
-     "probe": "log_block", "log_path": "~/Library/Logs/tranche-publish.log",
-     "block_re": r"^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d) tranche\.json: \d+ steps",
-     "log_grep": [r"tranche\.json: [1-9]\d* steps", r"^gist updated \(encrypted\):"],
-     "max_age_h": 30},
+    # tranche-publish (07:12 board publish): ROW RETIRED 2026-12-27 with the job (Jalal: retire both).
 
     # aoife-reads was the one Aoife site with no uptime probe while its eight
     # siblings all had one.
