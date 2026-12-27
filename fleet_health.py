@@ -3535,6 +3535,58 @@ def annotate_history(results) -> list:
                          for r in results))
 
 
+def _health_history(days=30) -> list:
+    """[(date, results)] for every health.json commit in the last `days` days,
+    oldest first, read from git. Any git failure = []."""
+    try:
+        def git(*args):
+            return subprocess.run(["git", "-C", REPO_DIR] + list(args), capture_output=True,
+                                  text=True, timeout=30, check=True).stdout
+        since = (datetime.date.today() - datetime.timedelta(days=days)).isoformat()
+        log = git("log", f"--since={since}", "--format=%h %ad", "--date=short", "--", "health.json")
+        return [(d, json.loads(git("show", f"{h}:health.json")).get("results", []))
+                for h, d in (line.split() for line in reversed(log.splitlines()))]
+    except Exception:                        # noqa: BLE001 — never break the fleet run
+        return []
+
+
+def repeat_counts(results, days=30) -> dict:
+    """Rows that keep coming back (27 Dec 2026): {name: {"episodes", "streak"}} for
+    every row red at least once in the last `days` days. A run of consecutive red
+    days is ONE episode; a day is red if any commit that day had the row not ok.
+    `streak` = red days in a row ending today. Today's `results` count as today."""
+    try:
+        red = {}
+        for d, rows in _health_history(days):
+            red.setdefault(d, set()).update(r["name"] for r in rows if not r.get("ok"))
+        today = datetime.date.today().isoformat()
+        red.setdefault(today, set()).update(r["name"] for r in results if not r.get("ok"))
+        retired = {r["name"] for r in results if _is_retired(r)}
+        out = {}
+        for name in set().union(*red.values()) - retired:
+            flags = [name in red[d] for d in sorted(red)]
+            episodes = sum(f and not (i and flags[i - 1]) for i, f in enumerate(flags))
+            streak = flags[::-1].index(False) if False in flags else len(flags)
+            out[name] = {"episodes": episodes, "streak": streak}
+        return out
+    except Exception:                        # noqa: BLE001 — never break the fleet run
+        return {}
+
+
+def repeat_note(repeat) -> str:
+    """One digest line naming rows with 2+ red episodes in 30 days, or red today
+    for 2+ days in a row. "" when nothing qualifies."""
+    hits = sorted(((v["episodes"], n) for n, v in repeat.items()
+                   if v["episodes"] >= 2 or v["streak"] >= 2), key=lambda x: (-x[0], x[1]))
+    shown = {}                               # one entry per short name (two probes, one app)
+    for e, n in hits:
+        shown.setdefault(n.split(" (")[0], f"×{e}" if e >= 2 else f"red {repeat[n]['streak']} days")
+    if not shown:
+        return ""
+    return "🔁 Keeps coming back (30 days): " + " · ".join(
+        f"{n} {v}" for n, v in list(shown.items())[:5])
+
+
 def _size(lines) -> int:
     return sum(len(l) + 1 for l in lines)
 
@@ -3926,7 +3978,7 @@ def _public_detail(detail: str) -> str:
     return "\n".join(keep)
 
 
-def publish(results, telegram_mode: str, loud=None) -> None:
+def publish(results, telegram_mode: str, loud=None, repeat=None) -> None:
     results = [dict(r, detail=_public_detail(r.get("detail", ""))) for r in results]
     payload = {"checked": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
                # "sent"/"failed": unchanged contract — notion_health.py's Dead-Mac
@@ -3936,6 +3988,7 @@ def publish(results, telegram_mode: str, loud=None) -> None:
                "telegram": "sent" if telegram_mode else "failed",
                "telegram_mode": telegram_mode or None,
                "loud": loud or {},
+               "repeat": repeat or {},       # repeat_counts: rows that keep coming back
                "results": results}
     _push(payload, payload["checked"])
 
@@ -4099,6 +4152,9 @@ def main(argv=()) -> None:
         note = offhours_note(results, now)
         if note:
             text += "\n\n" + note
+        repeat = repeat_counts(results)
+        if repeat_note(repeat):
+            text += "\n\n" + repeat_note(repeat)
         mode = _telegram_send(text, silent=True)   # 05:00 digest — no buzz (11 Sep 2026)
         try:
             prev_loud = json.loads(_read(HEALTH_FILE)).get("loud") or {}
@@ -4110,7 +4166,7 @@ def main(argv=()) -> None:
         if DIAG_HANDOFF:                     # off since 23 Oct: Watch finds and fixes reds itself
             queue_diagnosis(results, prev_loud, loud)
             queue_night(results, now)        # 18 Oct: the 05:00 run feeds the 05:45 Night fix (silent)
-        publish(results, mode, loud)
+        publish(results, mode, loud, repeat)
     finally:
         try:
             os.remove(LOCK_FILE)

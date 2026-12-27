@@ -265,6 +265,7 @@ same day. It sends nothing, never adds a red, and leaves `checked` alone.
 next morning's digest adds one `⏰ Green now but RED at an off-hours check` line
 (`offhours_note`) for rows red then and green now. That catches a check that only
 passes at certain hours, like dhaka-yearly's old 8 h window.
+`🔁 Keeps coming back (30 days)` (27 Dec 2026, `repeat_counts`/`repeat_note`): rows with 2+ red episodes in 30 days of git health.json history, or red 2+ days running; counts also land in health.json `repeat`.
 
 ⚠️ **`python3 fleet_health.py` is NOT a dry run.** It:
 - queues or sends the digest

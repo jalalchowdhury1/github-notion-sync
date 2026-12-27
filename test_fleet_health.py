@@ -1341,3 +1341,65 @@ class QueueNight(QueueDiagnosis):
     def test_never_raises(self):
         fh.DIAG_QUEUE = "/dev/null/cannot"
         self.assertEqual(fh.queue_night([{"name": "a", "ok": False, "detail": "x"}], now=self.EARLY), [])
+
+
+class RepeatCounts(unittest.TestCase):
+    """27 Dec 2026: the digest names rows that keep coming back (red episodes in
+    the last 30 days of health.json history). The git reader is faked."""
+
+    def setUp(self):
+        self._orig = fh._health_history
+        self.history = []
+        fh._health_history = lambda days=30: self.history
+
+    def tearDown(self):
+        fh._health_history = self._orig
+
+    def day(self, n):
+        return (datetime.date.today() - datetime.timedelta(days=n)).isoformat()
+
+    def rows(self, **ok):
+        return [{"name": k, "ok": v, "detail": "x"} for k, v in ok.items()]
+
+    def test_two_red_days_in_a_row_is_one_episode(self):
+        self.history = [(self.day(3), self.rows(a=True)), (self.day(2), self.rows(a=False)),
+                        (self.day(1), self.rows(a=False)), (self.day(1), self.rows(a=True))]
+        self.assertEqual(fh.repeat_counts(self.rows(a=True))["a"], {"episodes": 1, "streak": 0})
+
+    def test_red_green_red_is_two_episodes(self):
+        self.history = [(self.day(3), self.rows(a=False)), (self.day(2), self.rows(a=True)),
+                        (self.day(1), self.rows(a=False))]
+        rep = fh.repeat_counts(self.rows(a=True))
+        self.assertEqual(rep["a"]["episodes"], 2)
+        self.assertEqual(fh.repeat_note(rep), "🔁 Keeps coming back (30 days): a ×2")
+
+    def test_red_today_two_days_running_is_named(self):
+        self.history = [(self.day(1), self.rows(**{"b (x)": False}))]
+        rep = fh.repeat_counts(self.rows(**{"b (x)": False}))
+        self.assertEqual(rep["b (x)"], {"episodes": 1, "streak": 2})
+        self.assertEqual(fh.repeat_note(rep), "🔁 Keeps coming back (30 days): b red 2 days")
+
+    def test_retired_rows_skipped(self):
+        self.history = [(self.day(3), self.rows(a=False)), (self.day(2), self.rows(a=True)),
+                        (self.day(1), self.rows(a=False))]
+        rep = fh.repeat_counts([{"name": "a", "ok": True, "detail": "RETIRED — plist gone"}])
+        self.assertNotIn("a", rep)
+        self.assertEqual(fh.repeat_note(rep), "")
+
+    def test_git_failure_means_no_line(self):
+        fh._health_history = self._orig
+        orig_run = fh.subprocess.run
+        def boom(*a, **k):
+            raise OSError("git missing")
+        fh.subprocess.run = boom
+        try:
+            self.assertEqual(fh._health_history(), [])
+            self.assertEqual(fh.repeat_note(fh.repeat_counts(self.rows(a=True))), "")
+        finally:
+            fh.subprocess.run = orig_run
+
+    def test_no_line_when_nothing_repeats(self):
+        self.history = [(self.day(2), self.rows(a=False, b=True)), (self.day(1), self.rows(a=True, b=True))]
+        rep = fh.repeat_counts(self.rows(a=True, b=False))
+        self.assertEqual(rep, {"a": {"episodes": 1, "streak": 0}, "b": {"episodes": 1, "streak": 1}})
+        self.assertEqual(fh.repeat_note(rep), "")
