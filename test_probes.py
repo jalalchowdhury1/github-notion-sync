@@ -1823,6 +1823,16 @@ class PausedIf(unittest.TestCase):
     def test_idle_only_in_an_earlier_line_does_not_pause(self):
         self.assertIsNone(fh._paused(self.row("NIGHTLY IDLE: x\nNIGHTLY FAILED: engine")))
 
+    def test_no_log_today_yet_uses_the_newest_dated_log(self):
+        d = tempfile.mkdtemp()
+        for day, line in (("20000101", "NIGHTLY OK plans=3"), ("20000102", "NIGHTLY IDLE: 2027 trip booked")):
+            with open(os.path.join(d, f"run-{day}.log"), "w") as f:
+                f.write(line + "\n")
+        row = {"name": "x", "paused_if": {"path": os.path.join(d, "run-{today_ymd}.log"), "last_line": r"^NIGHTLY IDLE: "}}
+        self.assertTrue(fh._paused(row).startswith("PAUSED"))
+        os.remove(os.path.join(d, "run-20000102.log"))   # the newest log is a real run: not paused
+        self.assertIsNone(fh._paused(row))
+
 
 class PendingStamp(unittest.TestCase):
     """2026-10-03: aoife-gcal-drift stamp."""

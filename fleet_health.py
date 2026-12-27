@@ -3474,6 +3474,11 @@ def _paused(item):
         return None
     path = os.path.expanduser(cfg["path"].replace(
         "{today_ymd}", datetime.date.today().strftime("%Y%m%d")))
+    if not os.path.exists(path) and "{today_ymd}" in cfg["path"]:
+        # Before tonight's run there is no log for today yet (27 Dec 2026): the newest dated log
+        # decides, or every idle night would show red from midnight to the 01:15 run.
+        older = sorted(glob.glob(os.path.expanduser(cfg["path"].replace("{today_ymd}", "*"))))
+        path = older[-1] if older else path
     try:
         lines = [ln.strip() for ln in _read(path).splitlines() if ln.strip()]
     except Exception:                       # noqa: BLE001 -- no log = not paused
