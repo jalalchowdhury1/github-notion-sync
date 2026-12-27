@@ -237,6 +237,13 @@ def describe_calendar(interval):
     if weekdays:
         days = ", ".join(dict.fromkeys(WEEKDAYS.get(d, f"day {d}") for d in weekdays))
         return f"{days} {times[0]}", "Weekly"
+    # No Hour in any slot = launchd runs it EVERY hour at those minutes; it used to read as midnight (27 Dec 2026)
+    if not any("Hour" in s for s in slots):
+        mins = sorted({s.get("Minute", 0) for s in slots})
+        step = 60 // len(mins)
+        if len(mins) > 1 and mins == list(range(mins[0], 60, step)) and mins[0] < step:
+            return f"every {step} min, all day", "Hourly"
+        return "hourly at " + ", ".join(f":{m:02d}" for m in mins), "Hourly"
     # A job that polls (aoife-school-bot-tick: 30 slots, 07:00–21:30) would
     # otherwise render as a 30-time "(retries …)" wall in the Notion table.
     # Evenly spaced slots collapse to the cadence + window instead — same

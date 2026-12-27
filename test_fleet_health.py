@@ -1541,3 +1541,18 @@ class MainRepeatLine(unittest.TestCase):
         fh.repeat_counts = lambda results: {}
         fh.main()
         self.assertEqual(self.sent, [self.digest])
+
+
+class DescribeCalendarHourlyTest(unittest.TestCase):
+    """local-bin-jobs-2 / fleet-health-7 (27 Dec 2026): a slot with no Hour runs EVERY hour; it read as midnight."""
+
+    def test_minute_only_slots_are_hourly(self):
+        import schedule_snapshot as ss
+        self.assertEqual(ss.describe_calendar({"Minute": 17}), ("hourly at :17", "Hourly"))
+        self.assertEqual(ss.describe_calendar([{"Minute": 15}, {"Minute": 45}]), ("every 30 min, all day", "Hourly"))
+        self.assertEqual(ss.describe_calendar([{"Minute": m} for m in (5, 20, 35, 50)]), ("every 15 min, all day", "Hourly"))
+        self.assertEqual(ss.describe_calendar([{"Minute": m} for m in range(0, 60, 2)]), ("every 2 min, all day", "Hourly"))
+        self.assertEqual(ss.describe_calendar([{"Minute": 0}, {"Minute": 20}]), ("hourly at :00, :20", "Hourly"))
+        # jobs with an Hour keep their old text
+        self.assertEqual(ss.describe_calendar({"Hour": 5, "Minute": 0}), ("5:00 AM", "Daily"))
+        self.assertEqual(ss.describe_calendar([{"Hour": h, "Minute": 0} for h in (7, 8, 9, 10)]), ("every 1 h, 7:00 AM–10:00 AM", "Daily"))

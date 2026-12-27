@@ -819,6 +819,7 @@ Frontend (React); `express`/`fastify`/`@hono/node-server` → API/Backend;
   `every 30 min, 7:00 AM–9:30 PM` (added 2026-08-18 for the school-bot tick,
   whose 30 slots would otherwise render as a 30-time "(retries …)" wall);
   2–3 slot retry ladders like carmax's 0:00/2:00/4:00 still read as retries.
+  Slots with no `Hour` run every hour: `every 15 min, all day` / `hourly at :17`, Frequency `Hourly` (27 Dec 2026; 22 jobs read as midnight before).
 - `notion_health.py` / `notion_schedule.py` — cloud-side watchdog + Notion stamping,
   run by `.github/workflows/health.yml` (One Clock dispatch ~12:37 UTC; cron 13:07
   UTC backstop).
