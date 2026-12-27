@@ -2625,7 +2625,7 @@ FLEET = [
     # login wall stays red. Kid sites Watch's kid_links already loads daily (PQ Academy, Card Path, Think Lab, Number Lab,
     # Key Critters, Calm Colors) are left to it.
     {"name": "gym (site serves)", "repo": None, "probe": "web_200", "url": "https://gym-jalal.vercel.app/",
-     "expect_text": "<title>Gym</title>", "weak_ok": "site only; /api/freshness is not deployed yet (404 on 27 Dec)"},
+     "expect_text": "<title>Gym</title>", "weak_ok": "site only; the Sunday read it serves is graded by the gym freshness row"},
     {"name": "capital-sprint (site serves)", "repo": None, "probe": "web_200", "url": "https://capital-sprint.vercel.app/",
      "expect_text": "<title>Capital Sprint</title>", "weak_ok": "a drill page; progress lives on each device"},
     {"name": "aoife-library (site serves)", "repo": None, "probe": "web_200", "url": "https://aoife-library.vercel.app/",
@@ -2761,6 +2761,17 @@ FLEET = [
     {"name": "aoife-times (Today plan built from her newest answers)", "repo": "aoife-times",
      "probe": "freshness", "url": "https://aoife-times.vercel.app/api/freshness",
      "expect_items": ["coach plan"]},
+    # Gym Sunday read (2026-12-27): launchd com.jalal.gym-review (Sunday 21:00) has Claude read the week's workouts
+    # and saves up to 3 one-tap changes the app shows on Home (gym tools/review.mjs → KV gym:review). It saves every
+    # Sunday, workouts or not, so the log is at most 7 days old (+4 h: DST night, a slow run). The screen row is red
+    # when the read the app serves is older than 8 days.
+    {"name": "gym-review (Sunday read for the Gym app, Mac)", "repo": "gym",
+     "probe": "log_tail", "path": "~/Library/Logs/gym-review.log",
+     "last_line": r"^\d{4}-\d\d-\d\dT[\d:.]+Z saved: \d tip\(s\) of \d+ offered$",
+     "max_age_h": 172, "feeds_screen": True},
+    {"name": "gym (Home serves this week's Sunday read)", "repo": "gym",
+     "probe": "freshness", "url": "https://gym-jalal.vercel.app/api/freshness",
+     "expect_items": ["weekly read"]},
     # later-jar (2026-10-02): every tab reads the cached YNAB copy (jar:ynab:cache,
     # 5-min refresh). Red when the screen is stuck on a copy > 1 h old (YNAB down).
     {"name": "later-jar (screen serves a fresh YNAB copy)", "repo": "later-jar",

@@ -1628,6 +1628,24 @@ class PackRefreshRows(unittest.TestCase):
                 Path(p).write_text(f"{ok_line}\n{last}\n")
                 self.assertEqual(fh.probe_log_tail(**dict(row, path=p))[0], want, last)
 
+    def test_gym_review_saved_green_failed_red(self):
+        row = self.row("gym-review (")
+        ok_line = "2026-12-27T16:37:11.431Z saved: 3 tip(s) of 3 offered"
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "gym-review.log")
+            for last, want in ((ok_line, True), ("2026-12-27T16:34:52.859Z saved: 0 tip(s) of 0 offered", True),
+                               ("2027-01-04T02:00:09.100Z saved: 1 tip(s) of 12 offered", True),
+                               ("2027-01-04T02:00:09.100Z FAILED: gw exit 4: Claude gave no answer", False),
+                               ("2027-01-04T02:00:09.100Z FAILED: server 400", False),
+                               ("SyntaxError: Unexpected token", False)):
+                Path(p).write_text(f"{ok_line}\n{last}\n")
+                self.assertEqual(fh.probe_log_tail(**dict(row, path=p))[0], want, last)
+            Path(p).write_text(ok_line + "\n")
+            week_late = time.time() - 173 * 3600
+            os.utime(p, (week_late, week_late))
+            ok, line = fh.probe_log_tail(**dict(row, path=p))
+            self.assertFalse(ok); self.assertIn("stale", line)
+
 
 class DatedLogTail(_Patched):
     """Round 8: dhaka-yearly's per-day run log, graded by its last line."""

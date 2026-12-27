@@ -34,6 +34,11 @@ WEEKDAYS = {0: "Sunday", 1: "Monday", 2: "Tuesday", 3: "Wednesday",
 
 # ── human-facing text for known jobs (key = launchd label / special id) ──────
 CATALOG = {
+    "com.jalal.gym-review": {
+        "title": "Gym Sunday read: up to 3 one-tap changes (weekly)",
+        "what": "Sunday 21:00 gym tools/review.mjs reads the Gym app's doc (workouts set by set, pace, weekly body weight), asks Claude Opus on the API credit lane what the app's own +5 lb rule misses, and saves up to 3 changes to KV gym:review. Home shows them as a lit 'N ideas'; a tap sets the weight or the rest. A week with no workout asks nobody and saves an empty read. Sends no message.",
+        "notes": "Claude only: GW_NO_FALLBACK=1, the workout log never goes to another provider. Fleet rows: gym-review (log tail, 172 h) + gym (Home serves this week's Sunday read, /api/freshness, 8 days). `--dry` prints the facts and the answer and saves nothing. Added 27 Dec 2026.",
+    },
     "com.jalal.times-coach": {
         "title": "Times Lab coach: her plan for tomorrow (nightly)",
         "what": "20:05 aoife-times tools/coach.mjs reads Aoife's newest Times Lab save, grades every table both ways (strong, steady, weak), picks her weakest table and writes a plan of up to four short pieces to KV times:plan. Her home screen shows it as Today. A table that does not get faster moves to another way, then by heart, then rests. Sends no message: the report is on the tutor page",
