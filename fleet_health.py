@@ -2748,6 +2748,8 @@ FLEET = [
      "expect_items": ["coach mission"]},
     # aoife-mathcamp (2026-11-14): her next lesson must be planned from her newest sitting (Mac brain,
     # every 20 min 07-22, grace 3 h). Seed lessons cover an empty queue, so a stale plan never blocks her.
+    # Brain job RETIRED 27 Dec 2026 (his yes: never used). Green while she has no sitting; red = she played, so
+    # bring the job back (one line in aoife-mathcamp AGENTS.md, Brain).
     {"name": "aoife-mathcamp (next lesson planned from her newest sitting)", "repo": "aoife-mathcamp",
      "probe": "freshness", "url": "https://aoife-mathcamp.vercel.app/api/freshness",
      "expect_items": ["next lesson plan"]},
