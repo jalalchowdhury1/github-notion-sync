@@ -1440,6 +1440,11 @@ class RepeatCounts(unittest.TestCase):
         self.history = [(self.day(2), [None, {"ok": False}] + self.rows(a=False)), (self.day(1), self.rows(a=True))]
         self.assertEqual(fh.repeat_counts(self.rows(a=False))["a"], {"episodes": 2, "streak": 1})
 
+    def test_odd_data_never_hides_the_other_rows(self):
+        self.history = [(self.day(3), self.rows(a=False)), (self.day(2), None),
+                        (self.day(1), [{"name": ["x"], "ok": False}] + self.rows(a=True))]
+        self.assertEqual(fh.repeat_counts([None, {"ok": False}] + self.rows(a=False))["a"], {"episodes": 2, "streak": 1})
+
     def test_one_corrupt_snapshot_is_skipped(self):
         fh._health_history = self._orig
         orig_run = fh.subprocess.run

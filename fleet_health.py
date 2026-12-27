@@ -3549,7 +3549,9 @@ def _health_history(days=30) -> list:
     out = []
     for h, d in (line.split() for line in reversed(log.splitlines())):
         try:                                 # one bad snapshot is skipped, not the whole history
-            out.append((d, json.loads(git("show", f"{h}:health.json")).get("results", [])))
+            rows = json.loads(git("show", f"{h}:health.json")).get("results")
+            if isinstance(rows, list):
+                out.append((d, rows))
         except Exception:                    # noqa: BLE001
             continue
     return out
@@ -3568,11 +3570,13 @@ def repeat_counts(results, days=30) -> dict:
         return not r.get("ok") and not str(r.get("detail", "")).startswith("probe error:")
     try:
         today = datetime.date.today().isoformat()
+        named = lambda r: isinstance(r, dict) and isinstance(r.get("name"), str)   # a bad row is skipped, not the feature
+        results = [r for r in results if named(r)]
         current = {r["name"] for r in results if not _is_retired(r)}
         seen = {}                            # name -> [(date, red)] for commits where it could be checked
         for d, rows in _health_history(days) + [(today, results)]:
-            for r in rows:
-                if isinstance(r, dict) and r.get("name") in current and (r.get("ok") or is_red(r)):
+            for r in rows if isinstance(rows, list) else []:
+                if named(r) and r["name"] in current and (r.get("ok") or is_red(r)):
                     seen.setdefault(r["name"], []).append((d, is_red(r)))
         red_now = {r["name"] for r in results if is_red(r)}
         out = {}
