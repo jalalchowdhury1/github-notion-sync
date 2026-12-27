@@ -1556,3 +1556,18 @@ class DescribeCalendarHourlyTest(unittest.TestCase):
         # jobs with an Hour keep their old text
         self.assertEqual(ss.describe_calendar({"Hour": 5, "Minute": 0}), ("5:00 AM", "Daily"))
         self.assertEqual(ss.describe_calendar([{"Hour": h, "Minute": 0} for h in (7, 8, 9, 10)]), ("every 1 h, 7:00 AM–10:00 AM", "Daily"))
+
+
+class YnabDhakaMovesRowTest(unittest.TestCase):
+    """fleet-health-9 (27 Dec 2026): the one-shot 1 Jan card had no row; a crash would be heard by nobody."""
+
+    def test_red_until_the_card_is_sent(self):
+        r = next(x for x in fh.FLEET if x["name"].startswith("ynab-dhaka-moves ("))
+        self.assertEqual(r["live_since"], "2027-01-02")
+        p = os.path.join(tempfile.mkdtemp(), "y.log")
+        for body, green in (("", False), ("2027-01-01T10:00 {'sent': False}\n", False),
+                            ("Traceback (most recent call last):\nKeyError: 'HEALTH_APP_KEY'\n", False),
+                            ("2027-01-01T10:00 {'sent': False}\n2027-01-01T10:15 {'sent': True}\n", True),
+                            ("2027-01-01T10:00 {'sent': True}\n2027-01-02T09:15 {'sent': True, 'done': True}\n", True)):
+            Path(p).write_text(body)
+            self.assertEqual(fh.probe_log_marker(**dict(r, log_path=p, live_since=None))[0], green, body)
