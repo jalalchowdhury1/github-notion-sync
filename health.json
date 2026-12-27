@@ -256,10 +256,9 @@
    "name": "aoife-milestones-bot (synthetic /recent gets a real reply)",
    "repo": null,
    "probe": "bot_selftest",
-   "ok": false,
-   "detail": "selftest failed: handler raised RefreshError",
-   "cfg": "probe=bot_selftest \u00b7 url=https://aoife-milestones-bot.vercel.app/api/webhook",
-   "failing_since": "2026-12-26"
+   "ok": true,
+   "detail": "synthetic message got a real reply (1 captured, nothing sent) \u00b7 re-checked 10:20",
+   "cfg": "probe=bot_selftest \u00b7 url=https://aoife-milestones-bot.vercel.app/api/webhook"
   },
   {
    "name": "aoife-gcal-sync (nightly Google Calendar publish)",
@@ -537,10 +536,9 @@
    "name": "aoife-milestones-bot (Doc/Notion/recap reflect the Sheet)",
    "repo": "aoife-milestones-bot",
    "probe": "freshness",
-   "ok": false,
-   "detail": "probe error: HTTPError: HTTP Error 500: Internal Server Error (after 3 attempts)",
-   "cfg": "probe=freshness \u00b7 repo=aoife-milestones-bot \u00b7 url=https://aoife-milestones-bot.vercel.app/api/freshness",
-   "failing_since": "2026-12-26"
+   "ok": true,
+   "detail": "screen fresh: doc-mirror 109.0h, notion-mirror 109.0h, monthly-recap 626.4h \u00b7 re-checked 10:20",
+   "cfg": "probe=freshness \u00b7 repo=aoife-milestones-bot \u00b7 url=https://aoife-milestones-bot.vercel.app/api/freshness"
   },
   {
    "name": "nuts-radar Tranche tab (gist reflects the newest plan)",
