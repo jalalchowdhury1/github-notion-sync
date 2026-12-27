@@ -2936,7 +2936,7 @@ FLEET = [
                   "ok": {"OK": "2026-10-09T18:00:11.855Z OK macromicro 2026-10-08 → week 2026-10-07: bull 40.3 | repo already has 2026-10-07 (macromicro) — no commit",
                          "PUSHED": "2026-10-15T21:30:14.351Z PUSHED macromicro 2026-10-15 → week 2026-10-14: bull 38.7 | replaced 2026-10-07 | commit 09dd4bd"},
                   "not_ok": ["FAIL", "DRY"]}},
-    # podcast-requests: every 5 min since 10 Oct 2026 eve; takes taps AND uploads done
+    # podcast-requests: every 30 min since 27 Dec 2026 (his call; was 5 min, the row name keeps the old words: it is a key); takes taps AND uploads done
     # scripts to ElevenReader. Every run ends with one PODCAST RUN line; stalled=N>0 means
     # a tap is 2 h+ old and not in ElevenReader (it also pinged why) -> red until it lands.
     {"name": "podcast-requests (Podcast-this taps -> ElevenReader, every 5 min)", "repo": None,
