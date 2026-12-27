@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-25 05:01",
+ "updated": "2026-12-27 05:02",
  "jobs": [
   {
    "key": "com.jalal.aaii-macromicro",
@@ -369,6 +369,16 @@
    "mechanism": "launchd com.jalal.hush-nightly → ~/.local/bin/in-tmux",
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
    "logs": "~/Library/Logs/hush-nightly.log",
+   "notes": ""
+  },
+  {
+   "key": "com.jalal.icloud-space-watch",
+   "title": "com.jalal.icloud-space-watch",
+   "when": "9:07 AM",
+   "frequency": "Daily",
+   "mechanism": "launchd com.jalal.icloud-space-watch → ~/.local/bin/in-tmux",
+   "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
+   "logs": "~/Library/Logs/icloud-space-watch.log",
    "notes": ""
   },
   {
