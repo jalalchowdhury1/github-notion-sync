@@ -1403,3 +1403,77 @@ class RepeatCounts(unittest.TestCase):
         rep = fh.repeat_counts(self.rows(a=True, b=False))
         self.assertEqual(rep, {"a": {"episodes": 1, "streak": 0}, "b": {"episodes": 1, "streak": 1}})
         self.assertEqual(fh.repeat_note(rep), "")
+
+    def test_green_now_has_no_streak(self):
+        # red yesterday, red at today's 05:00 commit, green at the 06:30 retry
+        self.history = [(self.day(1), self.rows(a=False)), (self.day(0), self.rows(a=False))]
+        rep = fh.repeat_counts(self.rows(a=True))
+        self.assertEqual(rep["a"], {"episodes": 1, "streak": 0})
+        self.assertEqual(fh.repeat_note(rep), "")
+
+    def test_rows_gone_from_roster_are_not_named(self):
+        self.history = [(self.day(3), self.rows(old=False)), (self.day(2), self.rows(old=True)),
+                        (self.day(1), self.rows(old=False))]
+        rep = fh.repeat_counts(self.rows(a=True))
+        self.assertNotIn("old", rep)
+        self.assertEqual(fh.repeat_note(rep), "")
+
+    def test_could_not_check_is_not_red(self):
+        blind = [{"name": "a", "ok": False, "detail": "probe error: TimeoutError: x"}]
+        self.history = [(self.day(3), self.rows(a=False)), (self.day(2), blind), (self.day(1), blind)]
+        rep = fh.repeat_counts(blind)
+        self.assertEqual(rep["a"], {"episodes": 1, "streak": 0})
+        self.assertEqual(fh.repeat_note(rep), "")
+
+    def test_one_corrupt_snapshot_is_skipped(self):
+        fh._health_history = self._orig
+        orig_run = fh.subprocess.run
+        good = json.dumps({"results": self.rows(a=False)})
+        def fake(cmd, **k):
+            if cmd[3] == "log":
+                out = f"h1 {self.day(1)}\nh2 {self.day(2)}\nh3 {self.day(3)}"   # git log: newest first
+            else:
+                out = "{not json" if cmd[4] == "h2:health.json" else good
+            return types.SimpleNamespace(stdout=out)
+        fh.subprocess.run = fake
+        try:
+            self.assertEqual([d for d, _ in fh._health_history()], [self.day(3), self.day(1)])
+        finally:
+            fh.subprocess.run = orig_run
+
+
+class MainRepeatLine(unittest.TestCase):
+    """main() wiring: the 🔁 line reaches the sent digest, and is dropped when it
+    would push the text past Telegram's 4096. Every collaborator that sends,
+    pushes or probes is faked."""
+
+    def setUp(self):
+        names = ("lint_roster", "run_checks", "annotate_history", "format_digest", "offhours_note",
+                 "repeat_counts", "_telegram_send", "loud_alert", "publish", "LOCK_FILE", "HEALTH_FILE")
+        self._orig = {n: getattr(fh, n) for n in names}
+        self.tmp = tempfile.mkdtemp()
+        self.sent, self.digest = [], "digest"
+        fh.lint_roster = lambda: []
+        fh.run_checks = lambda: [{"name": "a", "ok": False, "detail": "x"}]
+        fh.annotate_history = lambda results: []
+        fh.format_digest = lambda results, recovered=(): self.digest
+        fh.offhours_note = lambda results, now=None: ""
+        fh.repeat_counts = lambda results: {"a": {"episodes": 3, "streak": 1}}
+        fh._telegram_send = lambda text, silent=False: (self.sent.append(text), "digest")[1]
+        fh.loud_alert = lambda results, now=None, prev=None: {}
+        fh.publish = lambda *a, **k: None
+        fh.LOCK_FILE = os.path.join(self.tmp, "lock")
+        fh.HEALTH_FILE = os.path.join(self.tmp, "health.json")
+
+    def tearDown(self):
+        for n, v in self._orig.items():
+            setattr(fh, n, v)
+
+    def test_repeat_line_is_sent(self):
+        fh.main()
+        self.assertEqual(self.sent, ["digest\n\n🔁 Keeps coming back (30 days): a ×3"])
+
+    def test_repeat_line_dropped_past_telegram_cap(self):
+        self.digest = "x" * 4090
+        fh.main()
+        self.assertEqual(self.sent, [self.digest])

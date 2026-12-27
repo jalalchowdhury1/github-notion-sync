@@ -3544,30 +3544,40 @@ def _health_history(days=30) -> list:
                                   text=True, timeout=30, check=True).stdout
         since = (datetime.date.today() - datetime.timedelta(days=days)).isoformat()
         log = git("log", f"--since={since}", "--format=%h %ad", "--date=short", "--", "health.json")
-        return [(d, json.loads(git("show", f"{h}:health.json")).get("results", []))
-                for h, d in (line.split() for line in reversed(log.splitlines()))]
     except Exception:                        # noqa: BLE001 — never break the fleet run
         return []
+    out = []
+    for h, d in (line.split() for line in reversed(log.splitlines())):
+        try:                                 # one bad snapshot is skipped, not the whole history
+            out.append((d, json.loads(git("show", f"{h}:health.json")).get("results", [])))
+        except Exception:                    # noqa: BLE001
+            continue
+    return out
 
 
 def repeat_counts(results, days=30) -> dict:
     """Rows that keep coming back (27 Dec 2026): {name: {"episodes", "streak"}} for
     every row red at least once in the last `days` days. A run of consecutive red
     days is ONE episode; a day is red if any commit that day had the row not ok.
-    `streak` = red days in a row ending today. Today's `results` count as today."""
+    `streak` = red days in a row ending today, only for rows red right now.
+    Today's `results` count as today. Only rows in today's `results` are named;
+    "probe error" rows (could not check, same split as loud_alert) are not red."""
+    def is_red(r):
+        return not r.get("ok") and not str(r.get("detail", "")).startswith("probe error:")
     try:
         red = {}
         for d, rows in _health_history(days):
-            red.setdefault(d, set()).update(r["name"] for r in rows if not r.get("ok"))
+            red.setdefault(d, set()).update(r["name"] for r in rows if is_red(r))
         today = datetime.date.today().isoformat()
-        red.setdefault(today, set()).update(r["name"] for r in results if not r.get("ok"))
-        retired = {r["name"] for r in results if _is_retired(r)}
+        red.setdefault(today, set()).update(r["name"] for r in results if is_red(r))
+        current = {r["name"] for r in results if not _is_retired(r)}
+        red_now = {r["name"] for r in results if not r.get("ok")}
         out = {}
-        for name in set().union(*red.values()) - retired:
+        for name in set().union(*red.values()) & current:
             flags = [name in red[d] for d in sorted(red)]
             episodes = sum(f and not (i and flags[i - 1]) for i, f in enumerate(flags))
             streak = flags[::-1].index(False) if False in flags else len(flags)
-            out[name] = {"episodes": episodes, "streak": streak}
+            out[name] = {"episodes": episodes, "streak": streak if name in red_now else 0}
         return out
     except Exception:                        # noqa: BLE001 — never break the fleet run
         return {}
@@ -4153,8 +4163,9 @@ def main(argv=()) -> None:
         if note:
             text += "\n\n" + note
         repeat = repeat_counts(results)
-        if repeat_note(repeat):
-            text += "\n\n" + repeat_note(repeat)
+        rnote = repeat_note(repeat)
+        if rnote and len(text) + 2 + len(rnote) <= 4096:   # Telegram's hard cap; never break the send
+            text += "\n\n" + rnote
         mode = _telegram_send(text, silent=True)   # 05:00 digest — no buzz (11 Sep 2026)
         try:
             prev_loud = json.loads(_read(HEALTH_FILE)).get("loud") or {}
