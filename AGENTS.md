@@ -252,7 +252,7 @@ A new `log_tail` job: `launchctl kickstart gui/501/<label>` once at install, so 
 bash run_health.sh --quiet      # same env as the real run; exit 0 all green, 1 some red
 ```
 
-It prints every verdict, writes `health-quiet.json` (gitignored), and never calls
+It prints every verdict, writes `health-quiet.json` (gitignored), skips `unpushed-autofix` (27 Dec 2026; the scheduled `--quiet --slot` and `--refresh` still run it), and never calls
 `_telegram_send`, `publish`, `loud_alert` or the lock (`test_quiet.py`). **Use it for
 EVERY manual re-check.** On 3 Oct a manual 10:24 run through the normal path sent
 Jalal a false 🚨.
