@@ -2445,7 +2445,8 @@ FLEET = [
     {"name": "trigger-board (07:00 + 18:00 must-do nag)", "repo": None,
      "probe": "log_marker",
      "log_path": "~/Library/Logs/trigger-board.log",
-     "log_grep": r"BOARD OK \w+ {date} errors=0\b",
+     # each slot its own marker (27 Dec 2026, fleet-health-2): `\w+` let the morning run hide a dead 18:00 one
+     "log_grep": [r"BOARD OK morning {date} errors=0\b", r"BOARD OK evening {date} errors=0\b"],
      "live_since": "2026-09-10"},
     # job-reaper (added 2026-09-15): launchd com.jalal.job-reaper runs every 5 min
     # → ~/.local/bin/job-reaper.py, which stops scheduled jobs hung past their cap

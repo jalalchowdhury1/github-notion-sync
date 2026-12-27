@@ -118,6 +118,17 @@ class TestRosterGuards(unittest.TestCase):
     def _row(self, prefix):
         return next(r for r in fh.FLEET if r["name"].startswith(prefix))
 
+    def test_trigger_board_row_needs_both_slots(self):
+        # fleet-health-2 (27 Dec 2026): one pattern for either slot stayed green with the 18:00 run dead.
+        r = self._row("trigger-board (")
+        y = (datetime.date.today() - datetime.timedelta(days=1)).isoformat()
+        p = os.path.join(tempfile.mkdtemp(), "tb.log")
+        for slots, green in ((("morning",), False), (("evening",), False), (("morning", "evening"), True)):
+            Path(p).write_text("".join(f"BOARD OK {s} {y} errors=0\n" for s in slots))
+            self.assertEqual(fh.probe_log_marker(**dict(r, log_path=p))[0], green, slots)
+        Path(p).write_text(f"BOARD OK morning {y} errors=0\nBOARD OK evening {y} errors=2\n")
+        self.assertFalse(fh.probe_log_marker(**dict(r, log_path=p))[0])
+
     def test_alerts_bot_webhook_row_watches_the_digest_tap_endpoint(self):
         # 2026-09-19: @TweetSyn_bot's webhook came back empty; every card button died.
         r = self._row("alerts bot (digest-tap webhook")
