@@ -1497,3 +1497,20 @@ class MainRepeatLine(unittest.TestCase):
         self.digest = "x" * 4090
         fh.main()
         self.assertEqual(self.sent, [self.digest])
+
+    def test_a_note_leads_a_green_digest_so_the_card_shows_it(self):
+        # fleet-health-1 (27 Dec 2026): a text starting with ✅ is handed over quiet and never reaches the card
+        self.digest = "✅ Fleet check 2026-12-27 — all 1 systems healthy"
+        fh.main()
+        self.assertEqual(self.sent, ["🔁 Keeps coming back (30 days): a ×3\n\n" + self.digest])
+        fh.offhours_note = lambda results, now=None: "⏰ Green now but RED at an off-hours check: b"
+        fh.repeat_counts = lambda results: {}
+        self.sent.clear()
+        fh.main()
+        self.assertEqual(self.sent, ["⏰ Green now but RED at an off-hours check: b\n\n" + self.digest])
+
+    def test_a_green_digest_with_no_note_stays_a_quiet_heartbeat(self):
+        self.digest = "✅ Fleet check 2026-12-27 — all 1 systems healthy"
+        fh.repeat_counts = lambda results: {}
+        fh.main()
+        self.assertEqual(self.sent, [self.digest])

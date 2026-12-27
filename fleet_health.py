@@ -4191,6 +4191,9 @@ def main(argv=()) -> None:
         rnote = repeat_note(repeat)
         if rnote and len(text) + 2 + len(rnote) <= TELEGRAM_LIMIT:   # never break the send
             text += "\n\n" + rnote
+        if text.startswith("✅") and "\n\n" in text:   # a ✅ text is a quiet item the card never shows: the note leads (27 Dec 2026)
+            head, _, notes = text.partition("\n\n")
+            text = notes + "\n\n" + head
         mode = _telegram_send(text, silent=True)   # 05:00 digest — no buzz (11 Sep 2026)
         try:
             prev_loud = json.loads(_read(HEALTH_FILE)).get("loud") or {}
