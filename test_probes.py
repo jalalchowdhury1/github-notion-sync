@@ -1673,6 +1673,16 @@ class ServedFreshness(unittest.TestCase):
         finally:
             srv.close()
 
+    def test_endpoint_not_deployed_names_the_cause(self):
+        # 27 Dec: aoife-times row went live before its /api/freshness was deployed
+        srv = _Server({"/f": (200, "{}", {})})
+        try:
+            ok, d = fh.probe_freshness(srv.base + "/missing")
+        finally:
+            srv.close()
+        self.assertFalse(ok)
+        self.assertIn("never deployed", d)
+
     def test_served_matches_newest_input_green(self):
         ok, d = self.grade([{"name": "coach mission", "inputAgeH": 10, "servedAgeH": 10, "graceH": 3}])
         self.assertTrue(ok, d)

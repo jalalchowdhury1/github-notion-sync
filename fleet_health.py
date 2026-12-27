@@ -1850,8 +1850,14 @@ def probe_freshness(url, expect_items=None, only_items=None, skip_items=(), bypa
             return False, f"{bypass_env} not set (see run_health.sh)"
         req.add_header("x-vercel-protection-bypass", secret)
     # 65 s: an app's /api/freshness may wait up to 60 s on its slowest served route (ftb, 21 Oct 2026)
-    with urllib.request.urlopen(req, timeout=65) as r:
-        data = json.loads(r.read().decode())
+    try:
+        with urllib.request.urlopen(req, timeout=65) as r:
+            data = json.loads(r.read().decode())
+    except urllib.error.HTTPError as e:
+        if e.code != 404:
+            raise
+        # aoife-times 27 Dec 2026: row added before the endpoint shipped; a bare "HTTP Error 404" hid that
+        return False, "404: /api/freshness is not on the live site, the app's endpoint was never deployed (commit + vercel --prod)"
     items = data.get("items")
     if data.get("v") != 1 or not isinstance(items, list) or not items:
         return False, f"not a freshness v1 reply: {str(data)[:120]}"

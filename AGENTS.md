@@ -214,6 +214,8 @@ trigger.
    Rows match by `screen_repo` (falls back to `repo`), so a writer with `repo: None` or a
    different repo (rubber-band → financial-telegram-bot) still pairs. Spec + judge rule:
    `~/PycharmProjects/FRESHNESS-CONTRACT.md`; `/ship` runs `freshness-check <url>` (same judge).
+   Add the `freshness` row only AFTER the app's endpoint is deployed: `curl` the live
+   `/api/freshness` and see 200 first (27 Dec 2026: aoife-times row went red 404 for 40 min).
    `paused_if: {"path": log, "last_line": regex}` (2026-10-03): when the job's own newest log line
    says it is idle on purpose (dhaka-yearly `NIGHTLY IDLE` between trips), the screen row reports
    `PAUSED — …` (ok) instead of a false red; the writer's row still grades the job. Why: the aoife-typing
