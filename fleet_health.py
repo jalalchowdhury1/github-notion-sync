@@ -256,7 +256,13 @@ def probe_web_200(url, expect_text=None, bypass_env=None, **_):
         if not secret:
             return False, f"{bypass_env} not set (see run_health.sh)"
         req.add_header("x-vercel-protection-bypass", secret)
-    with urllib.request.urlopen(req, timeout=30) as r:
+    try:
+        r = urllib.request.urlopen(req, timeout=30)
+    except urllib.error.HTTPError as e:     # a 4xx is the site's answer (27 Dec 2026): red, not "could not check"
+        if e.code >= 500:
+            raise
+        return False, f"HTTP {e.code}"
+    with r:
         want = urllib.parse.urlsplit(url).netloc
         got = urllib.parse.urlsplit(r.url).netloc
         if got != want:
@@ -2613,6 +2619,26 @@ FLEET = [
      # watches that it loads: it stays up until Jalal says delete it)
      "probe": "web_200", "url": "https://nuts-sooty.vercel.app/?old=1",
      "weak_ok": "site only; the SIGNAL is graded by the nuts probe row"},
+    # Live sites with no row (27 Dec 2026, fleet-health-3): a dead deploy was seen by nobody until he opened it. The root page is
+    # static (no function, no CPU); its own <title> proves the right app answered. Watch re-probes web_200 rows every 30 min
+    # by day, hourly at night. Dhaka trip site is behind Vercel Authentication: the bypass header gets the real page, so a
+    # login wall stays red. Kid sites Watch's kid_links already loads daily (PQ Academy, Card Path, Think Lab, Number Lab,
+    # Key Critters, Calm Colors) are left to it.
+    {"name": "gym (site serves)", "repo": None, "probe": "web_200", "url": "https://gym-jalal.vercel.app/",
+     "expect_text": "<title>Gym</title>", "weak_ok": "site only; /api/freshness is not deployed yet (404 on 27 Dec)"},
+    {"name": "capital-sprint (site serves)", "repo": None, "probe": "web_200", "url": "https://capital-sprint.vercel.app/",
+     "expect_text": "<title>Capital Sprint</title>", "weak_ok": "a drill page; progress lives on each device"},
+    {"name": "aoife-library (site serves)", "repo": None, "probe": "web_200", "url": "https://aoife-library.vercel.app/",
+     "expect_text": "<title>Aoife's Library</title>", "weak_ok": "the books ship inside the site; no producer to grade"},
+    {"name": "aoife-chess (site serves)", "repo": None, "probe": "web_200", "url": "https://aoife-chess.vercel.app/",
+     "expect_text": "<title>Dragon Chess</title>", "weak_ok": "a local rules coach in the page; no producer to grade"},
+    {"name": "aoife-bookshelf (site serves)", "repo": None, "probe": "web_200", "url": "https://aoife-bookshelf.vercel.app/",
+     "expect_text": "<title>Aoife\u2019s Bookshelf</title>", "weak_ok": "site only; its /api/freshness is not contract v1 yet"},
+    {"name": "sparring (site serves)", "repo": None, "probe": "web_200", "url": "https://sparring-rose.vercel.app/",
+     "expect_text": "<title>Sparring</title>", "weak_ok": "site only; its data API (opening-coach) is graded by the chess blunders row"},
+    {"name": "dhaka trip site (serves behind its login)", "repo": None, "probe": "web_200", "url": "https://dhaka-flights.vercel.app/",
+     "bypass_env": "DHAKA_VERCEL_BYPASS", "expect_text": "<title>Trip \u00b7 Jan to Feb 2027</title>",
+     "weak_ok": "the trip plan page; its nightly jobs retired 10 Dec (booked)"},
     # nuts-radar's risk is not uptime, it is a stale copy of NUTS's tree shape
     # silently reporting the wrong consequences — so this runs the repo's own
     # selfcheck.js against live /evaluate. See probe_nuts_radar.

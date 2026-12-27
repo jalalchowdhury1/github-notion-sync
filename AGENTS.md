@@ -115,7 +115,7 @@ run):
 
 | Probe | Proves | Key params |
 |---|---|---|
-| `web_200` | host serves 200 and stays on-host (a login-wall redirect is red) | `url`, `expect_text` |
+| `web_200` | host serves 200 and stays on-host (a login-wall redirect is red; a 4xx is red, a 5xx retries as infra: 27 Dec 2026) | `url`, `expect_text`, `bypass_env` |
 | `launchd_exit` | last exit 0 (a retired `.plist.retired` reads green "RETIRED — delete this row") | `label` |
 | `file_mtime` | file was written recently (0 rows today) | `path`, `max_age_h` |
 

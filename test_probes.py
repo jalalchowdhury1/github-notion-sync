@@ -142,12 +142,44 @@ class WebTwoHundred(_Patched):
         self.assertFalse(ok)
         self.assertIn("off-host", d)
 
-    def test_404_raises_for_the_retry_path(self):
-        # urlopen raises HTTPError on 4xx; run_checks turns it into a red after
-        # PROBE_ATTEMPTS. Pinned so nobody "fixes" it into a silent green.
-        with self.assertRaises(Exception):
-            fh.probe_web_200(self.srv.base + "/gone")
+    def test_404_is_red_not_a_probe_error(self):
+        # 27 Dec 2026 (fleet-health-3): a raise was filed "probe error" = "could not check, GitHub/AWS trouble",
+        # so a deleted deploy never counted as red. A 4xx is the site's answer, not infra.
+        ok, d = fh.probe_web_200(self.srv.base + "/gone")
+        self.assertFalse(ok)
+        self.assertIn("404", d)
 
+    def test_5xx_still_raises_for_the_retry_path(self):
+        self.srv.close()
+        self.srv = _Server({"/down": (503, "", {})})
+        with self.assertRaises(Exception):
+            fh.probe_web_200(self.srv.base + "/down")
+
+
+class NewSiteRows(unittest.TestCase):
+    """fleet-health-3 (27 Dec 2026): each live site row is green on its own page and red on a placeholder,
+    a 404 or a login wall. The bypass row sends its header and is red without it."""
+
+    NAMES = ("gym (", "capital-sprint (", "aoife-library (", "aoife-chess (", "aoife-bookshelf (", "sparring (", "dhaka trip site (")
+
+    def test_each_row_goes_red_when_the_site_breaks(self):
+        login = _Server({"/login": (200, "Log in to Vercel", {})})
+        for prefix in self.NAMES:
+            r = next(x for x in fh.FLEET if x["name"].startswith(prefix))
+            page = (lambda want: lambda h: want if (not r.get("bypass_env") or h.headers.get("x-vercel-protection-bypass") == "s3")
+                    else "")(f"<html><head>{r['expect_text']}</head></html>")
+            srv = _Server({"/": (200, page, {}), "/blank": (200, "<title>Vercel</title>", {}), "/wall": (302, "", {"Location": login.base + "/login"})})
+            try:
+                with mock.patch.dict(os.environ, {r["bypass_env"]: "s3"} if r.get("bypass_env") else {}):
+                    self.assertTrue(fh.probe_web_200(**dict(r, url=srv.base + "/"))[0], prefix)
+                    for path in ("/blank", "/gone", "/wall"):
+                        self.assertFalse(fh.probe_web_200(**dict(r, url=srv.base + path))[0], (prefix, path))
+                if r.get("bypass_env"):
+                    with mock.patch.dict(os.environ, {r["bypass_env"]: ""}):
+                        self.assertFalse(fh.probe_web_200(**dict(r, url=srv.base + "/"))[0])
+            finally:
+                srv.close()
+        login.close()
 
 # ── local_stamp / file_mtime ────────────────────────────────────────────────
 
