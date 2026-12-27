@@ -3557,27 +3557,32 @@ def _health_history(days=30) -> list:
 
 def repeat_counts(results, days=30) -> dict:
     """Rows that keep coming back (27 Dec 2026): {name: {"episodes", "streak"}} for
-    every row red at least once in the last `days` days. A run of consecutive red
-    days is ONE episode; a day is red if any commit that day had the row not ok.
-    `streak` = red days in a row ending today, only for rows red right now.
-    Today's `results` count as today. Only rows in today's `results` are named;
-    "probe error" rows (could not check, same split as loud_alert) are not red."""
+    every row red at least once in the last `days` days, read commit by commit
+    (05:00 and 06:30 each day). A run of red commits is ONE episode and a green
+    commit ends it, so a row red at 05:00 and green on the 06:30 retry every day
+    counts each day. `streak` = days of the red run ending now, only for rows red
+    right now. Today's `results` count as the newest commit. Only rows in today's
+    `results` are named. A "probe error" commit (could not check, same split as
+    loud_alert) is unknown: skipped, it neither starts nor ends an episode."""
     def is_red(r):
         return not r.get("ok") and not str(r.get("detail", "")).startswith("probe error:")
     try:
-        red = {}
-        for d, rows in _health_history(days):
-            red.setdefault(d, set()).update(r["name"] for r in rows if is_red(r))
         today = datetime.date.today().isoformat()
-        red.setdefault(today, set()).update(r["name"] for r in results if is_red(r))
         current = {r["name"] for r in results if not _is_retired(r)}
-        red_now = {r["name"] for r in results if not r.get("ok")}
+        seen = {}                            # name -> [(date, red)] for commits where it could be checked
+        for d, rows in _health_history(days) + [(today, results)]:
+            for r in rows:
+                if isinstance(r, dict) and r.get("name") in current and (r.get("ok") or is_red(r)):
+                    seen.setdefault(r["name"], []).append((d, is_red(r)))
+        red_now = {r["name"] for r in results if is_red(r)}
         out = {}
-        for name in set().union(*red.values()) & current:
-            flags = [name in red[d] for d in sorted(red)]
-            episodes = sum(f and not (i and flags[i - 1]) for i, f in enumerate(flags))
-            streak = flags[::-1].index(False) if False in flags else len(flags)
-            out[name] = {"episodes": episodes, "streak": streak if name in red_now else 0}
+        for name, flags in seen.items():
+            reds = [f for _, f in flags]
+            if not any(reds):
+                continue
+            tail = reds[::-1].index(False) if False in reds else len(reds)
+            out[name] = {"episodes": sum(f and not (i and reds[i - 1]) for i, f in enumerate(reds)),
+                         "streak": len({d for d, _ in flags[len(flags) - tail:]}) if name in red_now else 0}
         return out
     except Exception:                        # noqa: BLE001 — never break the fleet run
         return {}
@@ -4164,7 +4169,7 @@ def main(argv=()) -> None:
             text += "\n\n" + note
         repeat = repeat_counts(results)
         rnote = repeat_note(repeat)
-        if rnote and len(text) + 2 + len(rnote) <= 4096:   # Telegram's hard cap; never break the send
+        if rnote and len(text) + 2 + len(rnote) <= TELEGRAM_LIMIT:   # never break the send
             text += "\n\n" + rnote
         mode = _telegram_send(text, silent=True)   # 05:00 digest — no buzz (11 Sep 2026)
         try:

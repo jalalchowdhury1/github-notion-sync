@@ -1425,6 +1425,21 @@ class RepeatCounts(unittest.TestCase):
         self.assertEqual(rep["a"], {"episodes": 1, "streak": 0})
         self.assertEqual(fh.repeat_note(rep), "")
 
+    def test_a_could_not_check_day_does_not_split_an_outage(self):
+        blind = [{"name": "a", "ok": False, "detail": "probe error: TimeoutError: x"}]
+        self.history = [(self.day(3), self.rows(a=False)), (self.day(2), blind), (self.day(1), self.rows(a=False))]
+        self.assertEqual(fh.repeat_counts(self.rows(a=False))["a"], {"episodes": 1, "streak": 3})
+
+    def test_red_at_five_green_on_the_retry_every_day_is_named(self):
+        self.history = [s for n in (3, 2, 1) for s in ((self.day(n), self.rows(a=False)), (self.day(n), self.rows(a=True)))]
+        rep = fh.repeat_counts(self.rows(a=True))
+        self.assertEqual(rep["a"], {"episodes": 3, "streak": 0})
+        self.assertIn("a ×3", fh.repeat_note(rep))
+
+    def test_a_bad_row_inside_a_snapshot_is_skipped(self):
+        self.history = [(self.day(2), [None, {"ok": False}] + self.rows(a=False)), (self.day(1), self.rows(a=True))]
+        self.assertEqual(fh.repeat_counts(self.rows(a=False))["a"], {"episodes": 2, "streak": 1})
+
     def test_one_corrupt_snapshot_is_skipped(self):
         fh._health_history = self._orig
         orig_run = fh.subprocess.run
