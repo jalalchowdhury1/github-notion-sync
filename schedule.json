@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-27 05:02",
+ "updated": "2026-12-28 05:01",
  "jobs": [
   {
    "key": "com.jalal.aaii-macromicro",
@@ -64,8 +64,8 @@
   {
    "key": "com.jalal.aoife-gcal-drift",
    "title": "com.jalal.aoife-gcal-drift",
-   "when": "12:15 AM (retries 12:45 AM)",
-   "frequency": "Daily",
+   "when": "every 30 min, all day",
+   "frequency": "Hourly",
    "mechanism": "launchd com.jalal.aoife-gcal-drift → ~/PycharmProjects/Aoife's Schedule/scripts/gcal-sync/drift.sh",
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
    "logs": "~/Library/Logs/aoife-gcal-drift.log",
@@ -94,8 +94,8 @@
   {
    "key": "com.jalal.aoife-school-bot-tick",
    "title": "Aoife school-bot tick (Telegram morning preview / check-in)",
-   "when": "12:00 AM (retries 12:30 AM)",
-   "frequency": "Daily",
+   "when": "every 30 min, all day",
+   "frequency": "Hourly",
    "mechanism": "launchd com.jalal.aoife-school-bot-tick → ~/PycharmProjects/aoife-school-bot/scripts/tick.sh",
    "what": "Curls aoife-school-bot.vercel.app/api/tick every 30 min so the family Telegram group gets its morning preview (~07:30) and, only when something is still unlogged, one dynamic evening check-in",
    "logs": "~/Library/Logs/aoife-school-bot-tick.log",
@@ -104,8 +104,8 @@
   {
    "key": "com.jalal.aoife-typing-coach",
    "title": "com.jalal.aoife-typing-coach",
-   "when": "every 15 min, 12:05 AM–12:50 AM",
-   "frequency": "Daily",
+   "when": "every 15 min, all day",
+   "frequency": "Hourly",
    "mechanism": "launchd com.jalal.aoife-typing-coach → ~/.nvm/versions/node/v24.15.0/bin/node",
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
    "logs": "~/Library/Logs/aoife-typing-coach.out.log",
@@ -134,8 +134,8 @@
   {
    "key": "com.jalal.chess-games-live",
    "title": "com.jalal.chess-games-live",
-   "when": "every 5 min, 12:00 AM–12:55 AM",
-   "frequency": "Daily",
+   "when": "every 5 min, all day",
+   "frequency": "Hourly",
    "mechanism": "launchd com.jalal.chess-games-live → ~/.local/bin/chess-games",
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
    "logs": "~/Library/Logs/chess-games.log",
@@ -154,8 +154,8 @@
   {
    "key": "com.jalal.chess-review",
    "title": "com.jalal.chess-review",
-   "when": "every 15 min, 12:00 AM–12:45 AM",
-   "frequency": "Daily",
+   "when": "every 15 min, all day",
+   "frequency": "Hourly",
    "mechanism": "launchd com.jalal.chess-review → /opt/homebrew/opt/python@3.14/bin/python3.14",
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
    "logs": "~/Library/Logs/chess-review.log",
@@ -214,8 +214,8 @@
   {
    "key": "com.jalal.davidson-ys-watch",
    "title": "com.jalal.davidson-ys-watch",
-   "when": "12:17 AM",
-   "frequency": "Daily",
+   "when": "hourly at :17",
+   "frequency": "Hourly",
    "mechanism": "launchd com.jalal.davidson-ys-watch → ~/.local/bin/davidson-ys-watch.sh",
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
    "logs": "~/Library/Logs/davidson-ys-watch.log",
@@ -224,8 +224,8 @@
   {
    "key": "com.jalal.deals-board",
    "title": "com.jalal.deals-board",
-   "when": "12:05 AM (retries 12:35 AM)",
-   "frequency": "Daily",
+   "when": "every 30 min, all day",
+   "frequency": "Hourly",
    "mechanism": "launchd com.jalal.deals-board → ~/PycharmProjects/deals-board/scripts/publish.py",
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
    "logs": "~/Library/Logs/deals-board.out.log",
@@ -324,32 +324,32 @@
   {
    "key": "com.jalal.gha-now-watch",
    "title": "com.jalal.gha-now-watch",
-   "when": "every 15 min, 12:00 AM–12:45 AM",
-   "frequency": "Daily",
+   "when": "every 15 min, all day",
+   "frequency": "Hourly",
    "mechanism": "launchd com.jalal.gha-now-watch → ~/.local/bin/gha-now-watch",
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
    "logs": "~/Library/Logs/gha-now-watch.log",
    "notes": ""
   },
   {
+   "key": "com.jalal.gym-review",
+   "title": "Gym Sunday read: up to 3 one-tap changes (weekly)",
+   "when": "Sunday 9:00 PM",
+   "frequency": "Weekly",
+   "mechanism": "launchd com.jalal.gym-review → ~/.nvm/versions/node/v24.15.0/bin/node",
+   "what": "Sunday 21:00 gym tools/review.mjs reads the Gym app's doc (workouts set by set, pace, weekly body weight), asks Claude Opus on the API credit lane what the app's own +5 lb rule misses, and saves up to 3 changes to KV gym:review. Home shows them as a lit 'N ideas'; a tap sets the weight or the rest. A week with no workout asks nobody and saves an empty read. Sends no message.",
+   "logs": "~/Library/Logs/gym-review.log",
+   "notes": "Claude only: GW_NO_FALLBACK=1, the workout log never goes to another provider. Fleet rows: gym-review (log tail, 172 h) + gym (Home serves this week's Sunday read, /api/freshness, 8 days). `--dry` prints the facts and the answer and saves nothing. Added 27 Dec 2026."
+  },
+  {
    "key": "com.jalal.health-tick",
    "title": "Health Hub scheduler tick — every 5 min",
-   "when": "every 5 min, 12:00 AM–12:55 AM",
-   "frequency": "Daily",
+   "when": "every 5 min, all day",
+   "frequency": "Hourly",
    "mechanism": "launchd com.jalal.health-tick → ~/PycharmProjects/health-hub/scripts/health_tick.sh",
    "what": "curls https://jalal-health.vercel.app/api/tick (secret from ~/.config/secrets.env), which sends Jalal's med nags with confirm buttons, eating-window open/warn/close alerts, and fridge prompts via @JalalHealthBot, all state in the shared Upstash KV (health:* keys)",
    "logs": "~/Library/Logs/health-tick.log",
    "notes": "PRIMARY trigger for the health-hub app (repo health-hub, built 2026-08-26); an hourly GH Actions tick.yml is the backstop, so a dead Mac degrades nags to hourly instead of killing them. Idempotent server-side — overlapping ticks can't double-send. Fleet-health grades the loop via last_tick on /api/health (max 3h)."
-  },
-  {
-   "key": "com.jalal.hindsight-import-watch",
-   "title": "com.jalal.hindsight-import-watch",
-   "when": "every 10 min, 12:00 AM–12:50 AM",
-   "frequency": "Daily",
-   "mechanism": "launchd com.jalal.hindsight-import-watch → ~/.local/bin/hindsight-import-watch.sh",
-   "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
-   "logs": "—",
-   "notes": ""
   },
   {
    "key": "com.jalal.hindsight",
@@ -394,8 +394,8 @@
   {
    "key": "com.jalal.job-reaper",
    "title": "Job reaper — stops hung scheduled jobs (every 5 min)",
-   "when": "every 5 min, 12:02 AM–12:57 AM",
-   "frequency": "Daily",
+   "when": "every 5 min, all day",
+   "frequency": "Hourly",
    "mechanism": "launchd com.jalal.job-reaper → ~/.local/bin/job-reaper.py",
    "what": "Runs ~/.local/bin/job-reaper.py at :02, :07 … :57. Any scheduled job in its CAPS_MIN table that launchd still reports as running past its cap gets its process group TERMed, KILLed 30 s later if needed, and one silent note goes to the alerts thread.",
    "logs": "~/Library/Logs/job-reaper.log (stderr: job-reaper.err)",
@@ -434,8 +434,8 @@
   {
    "key": "com.jalal.mac-audit-tcc",
    "title": "com.jalal.mac-audit-tcc",
-   "when": "12:05 AM",
-   "frequency": "Daily",
+   "when": "hourly at :05",
+   "frequency": "Hourly",
    "mechanism": "launchd com.jalal.mac-audit-tcc → ~/.local/libexec/mac-audit-tcc",
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
    "logs": "—",
@@ -454,21 +454,11 @@
   {
    "key": "com.jalal.mac-heartbeat",
    "title": "com.jalal.mac-heartbeat",
-   "when": "every 5 min, 12:02 AM–12:57 AM",
-   "frequency": "Daily",
+   "when": "every 5 min, all day",
+   "frequency": "Hourly",
    "mechanism": "launchd com.jalal.mac-heartbeat → ~/PycharmProjects/one-clock/scripts/mac_heartbeat.py",
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
    "logs": "—",
-   "notes": ""
-  },
-  {
-   "key": "com.jalal.macos-autodl-reminder",
-   "title": "com.jalal.macos-autodl-reminder",
-   "when": "6:00 PM",
-   "frequency": "Daily",
-   "mechanism": "launchd com.jalal.macos-autodl-reminder → ~/.local/bin/macos-autodl-reminder.sh",
-   "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
-   "logs": "~/Library/Logs/macos-autodl-reminder.log",
    "notes": ""
   },
   {
@@ -492,16 +482,6 @@
    "notes": "Added 2026-12-09 (his 9 Dec ask, spec ~/concierge/notes/main-match-2026-12-09/SPEC.md, Phase 1). State ~/.local/state/main-match. --dry prints the public feed and writes nothing. Fleet row main-match: log ends 'ok DATE · raw N/120 · memory N/120 · same today|different today (cause)'."
   },
   {
-   "key": "com.jalal.mathcamp-brain",
-   "title": "com.jalal.mathcamp-brain",
-   "when": "every 20 min, 7:00 AM–10:00 PM",
-   "frequency": "Daily",
-   "mechanism": "launchd com.jalal.mathcamp-brain → ~/.local/bin/in-tmux",
-   "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
-   "logs": "~/Library/Logs/mathcamp-brain.log",
-   "notes": ""
-  },
-  {
    "key": "com.jalal.money-burn",
    "title": "com.jalal.money-burn",
    "when": "6:20 AM",
@@ -514,8 +494,8 @@
   {
    "key": "com.jalal.moneymap-input-stamp",
    "title": "com.jalal.moneymap-input-stamp",
-   "when": "12:05 AM (retries 12:35 AM)",
-   "frequency": "Daily",
+   "when": "every 30 min, all day",
+   "frequency": "Hourly",
    "mechanism": "launchd com.jalal.moneymap-input-stamp → ~/.nvm/versions/node/v24.15.0/bin/node",
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
    "logs": "~/Library/Logs/moneymap-input-stamp.log",
@@ -534,8 +514,8 @@
   {
    "key": "com.jalal.openrouter-spend-watch",
    "title": "com.jalal.openrouter-spend-watch",
-   "when": "12:23 AM",
-   "frequency": "Daily",
+   "when": "hourly at :23",
+   "frequency": "Hourly",
    "mechanism": "launchd com.jalal.openrouter-spend-watch → -I",
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
    "logs": "~/Library/Logs/openrouter-spend-watch.log",
@@ -584,8 +564,8 @@
   {
    "key": "com.jalal.podcast-make-watch",
    "title": "com.jalal.podcast-make-watch",
-   "when": "every 15 min, 12:02 AM–12:47 AM",
-   "frequency": "Daily",
+   "when": "every 15 min, all day",
+   "frequency": "Hourly",
    "mechanism": "launchd com.jalal.podcast-make-watch → /opt/homebrew/opt/python@3.14/bin/python3.14",
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
    "logs": "~/Library/Logs/podcast-make-watch.out.log",
@@ -594,8 +574,8 @@
   {
    "key": "com.jalal.podcast-requests",
    "title": "com.jalal.podcast-requests",
-   "when": "every 5 min, 12:00 AM–12:55 AM",
-   "frequency": "Daily",
+   "when": "every 30 min, all day",
+   "frequency": "Hourly",
    "mechanism": "launchd com.jalal.podcast-requests → ~/PycharmProjects/podcast-factory/favorites-queue/pull_requests.py",
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
    "logs": "~/Library/Logs/podcast-requests.log",
@@ -624,8 +604,8 @@
   {
    "key": "com.jalal.reader-love",
    "title": "com.jalal.reader-love",
-   "when": "12:00 AM (retries 12:30 AM)",
-   "frequency": "Daily",
+   "when": "every 30 min, all day",
+   "frequency": "Hourly",
    "mechanism": "launchd com.jalal.reader-love → ~/concierge/reader/love.py",
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
    "logs": "—",
@@ -702,10 +682,20 @@
    "notes": ""
   },
   {
+   "key": "com.jalal.times-coach",
+   "title": "Times Lab coach: her plan for tomorrow (nightly)",
+   "when": "8:05 PM",
+   "frequency": "Daily",
+   "mechanism": "launchd com.jalal.times-coach → ~/.nvm/versions/node/v24.15.0/bin/node",
+   "what": "20:05 aoife-times tools/coach.mjs reads Aoife's newest Times Lab save, grades every table both ways (strong, steady, weak), picks her weakest table and writes a plan of up to four short pieces to KV times:plan. Her home screen shows it as Today. A table that does not get faster moves to another way, then by heart, then rests. Sends no message: the report is on the tutor page",
+   "logs": "~/Library/Logs/times-coach.log",
+   "notes": "Fleet rows: times-coach (log tail) + aoife-times (Today plan built from her newest answers, /api/freshness, 26 h). History in aoife-times reviews/coach/. Added 27 Dec 2026."
+  },
+  {
    "key": "com.jalal.times-review",
    "title": "com.jalal.times-review",
-   "when": "every 10 min, 12:00 AM–12:50 AM",
-   "frequency": "Daily",
+   "when": "every 10 min, all day",
+   "frequency": "Hourly",
    "mechanism": "launchd com.jalal.times-review → -c",
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
    "logs": "~/Library/Logs/times-review.log",
@@ -720,26 +710,6 @@
    "what": "Runs `toolcheck` (~/.local/bin/toolcheck), which functionally exercises the whole local CLI toolbox — pandoc, ripgrep, jq, fd, duckdb, sqlite3, htmlq, ghostscript, poppler, qpdf, img2pdf, tesseract, ocrmypdf, pdf2odt, LibreOffice headless, ffmpeg, exiftool, the arm64 PDF-signing venv, plus gh and notebooklm auth. Real round-trips rather than --version checks: it OCRs a rendered image and reads the text back, converts docx to pdf, stamps a signature onto a PDF, queries a CSV. Telegrams the alerts chat ONLY on failure",
    "logs": "~/Library/Logs/toolcheck.log",
    "notes": "SILENT BY DESIGN — no message means every tool passed, so the log is the only proof it ran. WEEKLY not nightly on purpose: these tools barely change, so nightly would be ~365 runs a year to catch maybe one event, and it spawns headless LibreOffice + an OCR pass each time. Added 2026-08-25 after PDF signing was found SILENTLY BROKEN for weeks — a Rosetta arch mismatch (Antigravity's terminal launched an Intel bash, so the venv's universal python loaded x86_64 and refused the arm64 PyMuPDF wheel); nothing would ever have surfaced it. Fires 04:40 Sunday, deliberately before the 05:00 fleet check. The runner reads TELEGRAM_TOKEN/TELEGRAM_CHAT_ID from Dhaka flights/.env BY NAME and must NEVER source it wholesale — that .env also defines BROWSERBASE_API_KEY, and exporting it would contaminate the very check that asserts Browserbase stays project-scoped. Baseline: 26 pass / 0 fail / 1 skip (twitter-cli is skipped because a live probe pops a Chrome Safe Storage Keychain modal at whoever is sitting there)"
-  },
-  {
-   "key": "com.jalal.tranche-fresh",
-   "title": "com.jalal.tranche-fresh",
-   "when": "12:00 AM (retries 12:30 AM)",
-   "frequency": "Daily",
-   "mechanism": "launchd com.jalal.tranche-fresh → ~/.local/bin/tranche-fresh-check.py",
-   "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
-   "logs": "~/Library/Logs/tranche-fresh.log",
-   "notes": ""
-  },
-  {
-   "key": "com.jalal.tranche-publish",
-   "title": "com.jalal.tranche-publish",
-   "when": "7:12 AM",
-   "frequency": "Daily",
-   "mechanism": "launchd com.jalal.tranche-publish → ~/.local/bin/tranche-publish.py",
-   "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
-   "logs": "~/Library/Logs/tranche-publish.log",
-   "notes": ""
   },
   {
    "key": "com.jalal.trigger-board",
@@ -764,8 +734,8 @@
   {
    "key": "com.jalal.watch",
    "title": "com.jalal.watch",
-   "when": "every 2 min, 12:00 AM–12:58 AM",
-   "frequency": "Daily",
+   "when": "every 2 min, all day",
+   "frequency": "Hourly",
    "mechanism": "launchd com.jalal.watch → -m",
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
    "logs": "~/Library/Logs/watch.log",
@@ -804,8 +774,8 @@
   {
    "key": "com.jalal.x-deals",
    "title": "com.jalal.x-deals",
-   "when": "every 10 min, 12:00 AM–12:50 AM",
-   "frequency": "Daily",
+   "when": "every 10 min, all day",
+   "frequency": "Hourly",
    "mechanism": "launchd com.jalal.x-deals → ~/concierge/deals/x_deals.py",
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
    "logs": "~/Library/Logs/x-deals.out.log",
@@ -814,8 +784,8 @@
   {
    "key": "com.jalal.ynab-dhaka-moves",
    "title": "com.jalal.ynab-dhaka-moves",
-   "when": "every 15 min, 12:00 AM–12:45 AM",
-   "frequency": "Daily",
+   "when": "every 15 min, all day",
+   "frequency": "Hourly",
    "mechanism": "launchd com.jalal.ynab-dhaka-moves → ~/.local/bin/ynab-dhaka-moves",
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
    "logs": "~/Library/Logs/ynab-dhaka-moves.log",
