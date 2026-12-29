@@ -2119,9 +2119,12 @@ FLEET = [
     # 2026-11-29: sync.yml went daily and gained the Aoife hub check. Nothing outside the job
     # watched it: a disabled cron or a run GitHub never starts sends no alert of its own.
     # Both markers stay true on a quiet day (no new repo, nothing missing from the hub).
+    # 2026-12-28: the hub marker is the EMPTY list. "add aoife-times" pinged him 17 days while
+    # this row stayed green; a missing app is now a red row, so Watch adds it to the hub page.
     {"name": "github-notion-sync (repo table + Aoife hub check)", "repo": "github-notion-sync",
      "probe": "gh_run", "workflow": "sync.yml", "max_age_h": 36,
-     "log_grep": [r"Aoife hub missing: \[", r"Done\. created=\d+ updated=[1-9]\d*"]},
+     "log_grep": [r"Aoife hub missing: \[\]", r"Done\. created=\d+ updated=[1-9]\d*"],
+     "no_rescue": True},  # an older run from before the app went missing must not pass for today's
     # AAII (2026-09-27): sentiment-scraper + its Google Sheet are RETIRED (the
     # sheet's service-account key had leaked). The dashboard now reads aaii.com
     # itself (Substack backup) at /api/aaii; the morning bot reads that API.
