@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-28 05:01",
+ "updated": "2026-12-29 05:02",
  "jobs": [
   {
    "key": "com.jalal.aaii-macromicro",
@@ -109,6 +109,16 @@
    "mechanism": "launchd com.jalal.aoife-typing-coach → ~/.nvm/versions/node/v24.15.0/bin/node",
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
    "logs": "~/Library/Logs/aoife-typing-coach.out.log",
+   "notes": ""
+  },
+  {
+   "key": "com.jalal.blacklane-refund-reminder",
+   "title": "com.jalal.blacklane-refund-reminder",
+   "when": "7:00 PM",
+   "frequency": "Daily",
+   "mechanism": "launchd com.jalal.blacklane-refund-reminder → ~/.local/bin/blacklane-refund-reminder.sh",
+   "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
+   "logs": "~/Library/Logs/blacklane-refund-reminder.log",
    "notes": ""
   },
   {
