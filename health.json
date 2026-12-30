@@ -435,10 +435,9 @@
    "name": "health-hub (telegram webhook registered)",
    "repo": null,
    "probe": "telegram_webhook",
-   "ok": false,
-   "detail": "probe error: URLError: <urlopen error [Errno 54] Connection reset by peer> (after 3 attempts)",
-   "cfg": "probe=telegram_webhook \u00b7 token_env=HEALTH_BOT_TOKEN \u00b7 expect_url=https://jalal-health.vercel.app/api/telegram",
-   "failing_since": "2026-12-30"
+   "ok": true,
+   "detail": "webhook registered, 0 pending \u00b7 re-checked 07:20",
+   "cfg": "probe=telegram_webhook \u00b7 token_env=HEALTH_BOT_TOKEN \u00b7 expect_url=https://jalal-health.vercel.app/api/telegram"
   },
   {
    "name": "health-hub (synthetic /status gets a real reply)",
