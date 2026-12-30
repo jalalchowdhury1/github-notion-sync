@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-29 05:02",
+ "updated": "2026-12-30 05:01",
  "jobs": [
   {
    "key": "com.jalal.aaii-macromicro",
@@ -369,6 +369,26 @@
    "mechanism": "launchd com.jalal.hindsight → ~/.local/bin/hindsight-server.sh",
    "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
    "logs": "~/Library/Logs/hindsight.log",
+   "notes": ""
+  },
+  {
+   "key": "com.jalal.hoa-budget-pdf",
+   "title": "com.jalal.hoa-budget-pdf",
+   "when": "9:00 AM",
+   "frequency": "Daily",
+   "mechanism": "launchd com.jalal.hoa-budget-pdf → ~/concierge/notes/hoa-monthly/budget_pdf.py",
+   "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
+   "logs": "~/Library/Logs/hoa-budget-pdf.log",
+   "notes": ""
+  },
+  {
+   "key": "com.jalal.hoa-nightly",
+   "title": "com.jalal.hoa-nightly",
+   "when": "8:10 AM",
+   "frequency": "Daily",
+   "mechanism": "launchd com.jalal.hoa-nightly → ~/.nvm/versions/node/v24.15.0/bin/node",
+   "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
+   "logs": "~/Library/Logs/hoa-nightly.log",
    "notes": ""
   },
   {
