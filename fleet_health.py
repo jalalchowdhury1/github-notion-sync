@@ -2472,10 +2472,11 @@ FLEET = [
     # the sheet back. One block per run, `=== paystubs <stamp> ===`; a clean run ends PAYSTUBS_OK. A stub that does
     # not add up, or a missing one, ends PAYSTUBS_HELD; a write the sheet does not show, or a crash, PAYSTUBS_FAIL
     # (neither prints OK). From 1 Dec a run with no tax rules for next year prints PAYSTUBS_TAXYEAR beside its OK
-    # line: red until a fix session adds the year (~/concierge/paystubs/AGENTS.md). After each new stub it works the
+    # line: red until a fix session adds the year (~/concierge/paystubs/AGENTS.md). On every run it works the
     # tax out a second way; PAYSTUBS_TAXCHECK means the sheet's answer and that one differ. The job keeps file names,
     # amounts and tracebacks out of its log, so the tail this public file quotes is safe. No feeds_screen: the
-    # screen is the Google Sheet itself (no /api/freshness), and the job reads it back after every write.
+    # screen is the Google Sheet itself, and a site that reads that sheet live and stores nothing (no
+    # /api/freshness), and the job reads it back after every write.
     {"name": "paystubs (hourly: paystub PDFs into the Paychecks sheet)", "repo": None,
      "probe": "log_block", "log_path": "~/Library/Logs/paystubs.log",
      "block_re": r"^=== paystubs (\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) ===$",
