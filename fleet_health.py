@@ -2467,6 +2467,21 @@ FLEET = [
      "block_re": r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) JOB-REAPER OK watched=\d+ running=\d+ reaped=\d+$",
      "log_grep": r"JOB-REAPER OK",
      "max_age_h": 1},
+    # paystubs (1 Jan 2027): launchd com.jalal.paystubs, hourly at :23 -> ~/concierge/paystubs/paystubs.py reads every
+    # paystub PDF in the Drive folder, checks each to the cent, adds new ones to the Paychecks Google Sheet and reads
+    # the sheet back. One block per run, `=== paystubs <stamp> ===`; a clean run ends PAYSTUBS_OK. A stub that does
+    # not add up, or a missing one, ends PAYSTUBS_HELD; a write the sheet does not show, or a crash, PAYSTUBS_FAIL
+    # (neither prints OK). From 1 Dec a run with no tax rules for next year prints PAYSTUBS_TAXYEAR beside its OK
+    # line: red until a fix session adds the year (~/concierge/paystubs/AGENTS.md). After each new stub it works the
+    # tax out a second way; PAYSTUBS_TAXCHECK means the sheet's answer and that one differ. The job keeps file names,
+    # amounts and tracebacks out of its log, so the tail this public file quotes is safe. No feeds_screen: the
+    # screen is the Google Sheet itself (no /api/freshness), and the job reads it back after every write.
+    {"name": "paystubs (hourly: paystub PDFs into the Paychecks sheet)", "repo": None,
+     "probe": "log_block", "log_path": "~/Library/Logs/paystubs.log",
+     "block_re": r"^=== paystubs (\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) ===$",
+     "log_grep": r"^PAYSTUBS_OK stubs=\d+ new=\d+ held=0 latest=\d{4}-\d\d-\d\d$",
+     "fail_grep": r"^PAYSTUBS_(TAXYEAR|TAXCHECK) ",
+     "max_age_h": 2.5},
     # log_block, not log_marker (10 Oct 2026 audit): "TICK OK {date}" accepts
     # yesterday's marker, so a loop that died after the 07:00 tick stayed green
     # ~47 h. Ticks run 07:00-21:30 daily -> longest healthy gap 9.5 h.

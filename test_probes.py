@@ -2007,6 +2007,17 @@ class AlwaysOnServices(unittest.TestCase):
         self.assertFalse(grade(beat(2, 0) + beat(1, 12)))   # polls failing for an hour
         self.assertFalse(grade(beat(4, 0)))   # no heartbeat since: stuck past its own watchdog
 
+    def test_paystubs_held_stub_missing_tax_year_crash_or_silence_is_red(self):
+        head = lambda h=0: f"=== paystubs {(datetime.datetime.now() - datetime.timedelta(hours=h)):%Y-%m-%d %H:%M:%S} ===\n"
+        ok = "PAYSTUBS_OK stubs=115 new=0 held=0 latest=2026-12-31\n"   # the real line of 1 Jan 2027
+        grade = lambda text: fh.probe_log_block(**self.row("paystubs", log_path=self.write(text)))[0]
+        self.assertTrue(grade(head(1) + "PAYSTUBS_HELD held=1 missing=0 new=0 (what and why: ~/.local/state/paystubs/held.txt)\n" + head() + ok))
+        self.assertFalse(grade(head(1) + ok + head() + "PAYSTUBS_HELD held=1 missing=0 new=0 (what and why: ~/.local/state/paystubs/held.txt)\n"))
+        self.assertFalse(grade(head() + "PAYSTUBS_TAXYEAR no tax rules for 2028 in tax_tables.py\n" + ok))
+        self.assertFalse(grade(head() + "PAYSTUBS_TAXCHECK the Tax tab and the second calculation differ for 2027 (run taxcheck.py)\n" + ok))
+        self.assertFalse(grade(head() + "PAYSTUBS_FAIL APIError (traceback: ~/.local/state/paystubs/error.txt)\n"))
+        self.assertFalse(grade(head(4) + ok))   # the hourly job stopped firing
+
 
 class TestWeekdayRowSpansClockChangeWeekend(unittest.TestCase):
     """Watch 467d9cd2 (2 Nov 2026): hedgelab went red at 16:12Z on the Monday after

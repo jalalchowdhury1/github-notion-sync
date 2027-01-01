@@ -199,6 +199,12 @@ CATALOG = {
         "logs": "~/Library/Logs/job-reaper.log (stderr: job-reaper.err)",
         "notes": "Added 2026-09-15 after mental-models hung inside an OpenRouter call. launchd never starts a second copy of a job that is still running, so one hung run silently blocks every later slot. It is a central reaper rather than a wrapper in each plist because TCC grants follow the spawned binary: t7sync is a signed Mach-O and would lose Full Disk Access behind a bash wrapper. KeepAlive daemons and tranche-deepredteam are deliberately uncapped. When adding a scheduled job, add its cap to CAPS_MIN. `--dry-run` reports without killing. Silent on normal passes; fleet-health wants a clean pass within the last hour.",
     },
+    "com.jalal.paystubs": {
+        "title": "Paystubs — paystub PDFs into the Paychecks sheet (hourly)",
+        "what": "Runs ~/concierge/paystubs/paystubs.py at :23. Reads every paystub PDF in the Drive Paystubs folder (a Gmail Apps Script saves each emailed PDF there), checks each to the cent, adds new ones to the Paychecks Google Sheet and reads the sheet back. A new stub sends one line to the alerts chat; one that does not add up is held and put on the Now page.",
+        "logs": "~/Library/Logs/paystubs.log (what a held stub or a crash was: ~/.local/state/paystubs/)",
+        "notes": "Added 2027-01-01. From 1 Dec it prints PAYSTUBS_TAXYEAR until next year's tax rules are in tax_tables.py; the recipe is in ~/concierge/paystubs/AGENTS.md.",
+    },
     "com.jalal.pack-refresh": {
         "title": "Wayback price pack refresh — weekly, tree watch daily",
         "what": "Daily 09:40 (env DAILY=1). Mon–Sat = the tree watch: a few seconds, silent, unless his live Main / Opposite 3 changed, then that day runs the full refresh. Sundays: ~/PycharmProjects/wayback-backtester/build/refresh.sh adds new Yahoo closes to the research price pack, rebuilds the curves (~70 min), gates the staged pack, swaps it in, commits + pushes (= the Vercel deploy) and waits for the live site to serve the new stamp.",
