@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-30 05:01",
+ "updated": "2027-01-01 05:02",
  "jobs": [
   {
    "key": "com.jalal.aaii-macromicro",
@@ -440,6 +440,16 @@
    "what": "Prevents system sleep (display may still sleep) so the midnight jobs always fire",
    "logs": "—",
    "notes": "KeepAlive restarts it if it dies; starts on login/reboot"
+  },
+  {
+   "key": "com.jalal.library-holds-feb1-reminder",
+   "title": "com.jalal.library-holds-feb1-reminder",
+   "when": "8:00 AM",
+   "frequency": "Daily",
+   "mechanism": "launchd com.jalal.library-holds-feb1-reminder → ~/.local/bin/library-holds-feb1-reminder.sh",
+   "what": "🆕 New job — needs description (add to CATALOG in schedule_snapshot.py)",
+   "logs": "~/Library/Logs/library-holds-feb1-reminder.log",
+   "notes": ""
   },
   {
    "key": "com.jalal.llm-balance-check",
