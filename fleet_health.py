@@ -2473,7 +2473,9 @@ FLEET = [
     # not add up, or a missing one, ends PAYSTUBS_HELD; a write the sheet does not show, or a crash, PAYSTUBS_FAIL
     # (neither prints OK). From 1 Dec a run with no tax rules for next year prints PAYSTUBS_TAXYEAR beside its OK
     # line: red until a fix session adds the year (~/concierge/paystubs/AGENTS.md). On every run it works the
-    # tax out a second way; PAYSTUBS_TAXCHECK means the sheet's answer and that one differ. The job keeps file names,
+    # tax out a second way; PAYSTUBS_TAXCHECK means the sheet's answer and that one differ. PAYSTUBS_SAVER means the
+    # Gmail saver's hourly heartbeat file is over a day old, says error, or is gone (the saver or Drive stopped, so
+    # new paystub emails are not reaching the Mac), two runs in a row. The job keeps file names,
     # amounts and tracebacks out of its log, so the tail this public file quotes is safe. No feeds_screen: the
     # screen is the Google Sheet itself, and a site that reads that sheet live and stores nothing (no
     # /api/freshness), and the job reads it back after every write.
@@ -2481,7 +2483,7 @@ FLEET = [
      "probe": "log_block", "log_path": "~/Library/Logs/paystubs.log",
      "block_re": r"^=== paystubs (\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) ===$",
      "log_grep": r"^PAYSTUBS_OK stubs=\d+ new=\d+ held=0 latest=\d{4}-\d\d-\d\d$",
-     "fail_grep": r"^PAYSTUBS_(TAXYEAR|TAXCHECK) ",
+     "fail_grep": r"^PAYSTUBS_(TAXYEAR|TAXCHECK|SAVER) ",
      "max_age_h": 2.5},
     # log_block, not log_marker (10 Oct 2026 audit): "TICK OK {date}" accepts
     # yesterday's marker, so a loop that died after the 07:00 tick stayed green

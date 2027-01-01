@@ -2015,6 +2015,7 @@ class AlwaysOnServices(unittest.TestCase):
         self.assertFalse(grade(head(1) + ok + head() + "PAYSTUBS_HELD held=1 missing=0 new=0 (what and why: ~/.local/state/paystubs/held.txt)\n"))
         self.assertFalse(grade(head() + "PAYSTUBS_TAXYEAR no tax rules for 2028 in tax_tables.py\n" + ok))
         self.assertFalse(grade(head() + "PAYSTUBS_TAXCHECK the Tax tab and the second calculation differ for 2027 (run taxcheck.py)\n" + ok))
+        self.assertFalse(grade(head() + "PAYSTUBS_SAVER the Gmail saver or Google Drive stopped: no run since 2027-01-03T10:00 UTC (what to do: ~/concierge/paystubs/AGENTS.md)\n" + ok))
         self.assertFalse(grade(head() + "PAYSTUBS_FAIL APIError (traceback: ~/.local/state/paystubs/error.txt)\n"))
         self.assertFalse(grade(head(4) + ok))   # the hourly job stopped firing
 
