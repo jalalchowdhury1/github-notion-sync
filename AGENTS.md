@@ -296,6 +296,10 @@ The tests fake `subprocess` and `git`, so they never push.
    "🗂 retired". Delete the roster row.
 4. A row whose job still runs but whose output is proven by another row: delete it and
    say which row covers it (comment in `FLEET`).
+5. `log_marker`/`log_tail` rows cannot see a `.plist.retired`: they go red, not "RETIRED".
+   Delete them in the same step. One-shot job done by hand early (its state says done, so it
+   never logs the marker) = retire it then (2 Jan 2027, ynab-dhaka-moves).
+   `RetiredJobLogRowTest` fails if a row still reads a retired job's log.
 
 ### 1.8 Design rules (one line each; the incidents are in §4 and the history sections)
 

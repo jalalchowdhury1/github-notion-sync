@@ -3324,14 +3324,6 @@ FLEET = [
      "probe": "launchd_running", "label": "com.jalal.coach-relay", "error_log": "~/Library/Logs/coach-relay.log",
      "fix_note": "script ~/.local/bin/coach-relay, log ~/Library/Logs/coach-relay.log. 'only logging errors' = alive but cut off from "
                  "opening-coach /api/coachgame: URLError = no network, HTTP 5xx = the site or its KV (Upstash cap)."},
-    # ynab-dhaka-moves (27 Dec 2026, fleet-health-9): from Fri 1 Jan 2027 10:00 it sends ONE card (his tap moves January's
-    # money); each tick logs 'ISO-minute {state}'. Red from the 2 Jan 05:00 check until a tick logged sent=True.
-    # One-shot: delete this row after 10 Jan 2027 (the job's window ends 5 Jan).
-    {"name": "ynab-dhaka-moves (1 Jan card to move January money)", "repo": None,
-     "probe": "log_marker", "log_path": "~/Library/Logs/ynab-dhaka-moves.log",
-     "log_grep": r"(?m)^2027-01-0[1-4]T\d\d:\d\d \{'sent': True", "live_since": "2027-01-02",
-     "fix_note": "script ~/.local/bin/ynab-dhaka-moves (tick every 15 min). Silent test: DRY=1 NOW=2027-01-01T10:00 FAKE_TAP=approve "
-                 "STATE=<scratch>.json ynab-dhaka-moves tick. Never run `move` without DRY: it moves his money."},
     # own-watch-drill (29 Nov 2026, his "do all 5"): Sunday 07:10, breaks own-watch one way at a time on a scratch copy
     # (Composer down -> backup engine, damaged state, changed runner tree, one home down, both down) and asks the site once
     # that it refuses a feed with a wrong key (the real key is proven by the daily job's own push). Sends nothing, never calls Composer. A failed drill ends `failed: <names>`.

@@ -5,6 +5,7 @@ Run: python3 -m unittest test_fleet_health -v   (stdlib only, no deps)
 import datetime
 import json
 import os
+import re
 import tempfile
 import time
 import types
@@ -1558,16 +1559,30 @@ class DescribeCalendarHourlyTest(unittest.TestCase):
         self.assertEqual(ss.describe_calendar([{"Hour": h, "Minute": 0} for h in (7, 8, 9, 10)]), ("every 1 h, 7:00 AM–10:00 AM", "Daily"))
 
 
-class YnabDhakaMovesRowTest(unittest.TestCase):
-    """fleet-health-9 (27 Dec 2026): the one-shot 1 Jan card had no row; a crash would be heard by nobody."""
+class RetiredJobLogRowTest(unittest.TestCase):
+    """2 Jan 2027 (Watch fc44d082): a one-shot job's work was done by hand, its state said done, so it never logged the
+    marker its log_marker row wanted and the row went red. log_marker rows cannot see a .plist.retired the way the
+    launchd probes do, so a retired job's log row must be deleted in the same step (AGENTS.md 1.7)."""
 
-    def test_red_until_the_card_is_sent(self):
-        r = next(x for x in fh.FLEET if x["name"].startswith("ynab-dhaka-moves ("))
-        self.assertEqual(r["live_since"], "2027-01-02")
-        p = os.path.join(tempfile.mkdtemp(), "y.log")
-        for body, green in (("", False), ("2027-01-01T10:00 {'sent': False}\n", False),
-                            ("Traceback (most recent call last):\nKeyError: 'HEALTH_APP_KEY'\n", False),
-                            ("2027-01-01T10:00 {'sent': False}\n2027-01-01T10:15 {'sent': True}\n", True),
-                            ("2027-01-01T10:00 {'sent': True}\n2027-01-02T09:15 {'sent': True, 'done': True}\n", True)):
-            Path(p).write_text(body)
-            self.assertEqual(fh.probe_log_marker(**dict(r, log_path=p, live_since=None))[0], green, body)
+    @staticmethod
+    def stale_rows(fleet, dirs):
+        out = []
+        for r in fleet:
+            m = re.fullmatch(r"~/Library/Logs/([\w.-]+)\.log", r.get("log_path") or "")
+            label = m and "com.jalal." + m.group(1)
+            if label and any((d / f"{label}.plist.retired").exists() for d in dirs) \
+                    and not any((d / f"{label}.plist").exists() for d in dirs):
+                out.append(r["name"])
+        return out
+
+    def test_no_row_reads_the_log_of_a_retired_job(self):
+        self.assertEqual(self.stale_rows(fh.FLEET, fh.LAUNCHD_PLIST_DIRS), [],
+                         "these rows read the log of a job whose plist is .plist.retired: delete the row")
+
+    def test_known_bad_is_caught(self):
+        d = Path(tempfile.mkdtemp())
+        (d / "com.jalal.gone-job.plist.retired").touch()
+        row = {"name": "gone-job (x)", "probe": "log_marker", "log_path": "~/Library/Logs/gone-job.log"}
+        self.assertEqual(self.stale_rows([row], [d]), ["gone-job (x)"])
+        (d / "com.jalal.gone-job.plist").touch()   # re-enabled: fine
+        self.assertEqual(self.stale_rows([row], [d]), [])
